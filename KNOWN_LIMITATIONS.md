@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-19 (Phase 2 — Foundation & Landing Page Complete)
+**Last Updated:** 2026-12-19 (Phase 3 — Analyzer, Cost Engine, Migrations & Tests Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -48,9 +48,10 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 - Embeddable `<script>` widget.
 - Launch blog post / X thread.
 
-## 7. Current Phase 2 Technical Notes
-- **Dependency Advisory (`zod <4.6.6`):** `npm audit --omit=dev` flagged 1 high-severity advisory (`GHSA-mrhx-c7xc-m3w5` — memory exhaustion on oversized constrained collections; fix requires breaking upgrade to `zod@4.6.7`). Currently `zod` only validates static server env vars in `src/lib/config/env.ts`; upgrade to `zod@4.x` is scheduled at the start of Phase 3 before accepting any untrusted user inputs or API payloads.
-- **ESLint 9 Deprecation Notice:** `npm install` logged a deprecation warning for `eslint@9.39.5` (pinned for `eslint-config-next` compatibility); revisit during Phase 10 maintenance review.
-- **Phase 2 Scope Boundary:** `/analyze` is an honest foundation placeholder (no analyzer form, pricing registry, cost engine, or database code implemented yet). Landing page preview figures are explicitly labeled *"Illustrative example · not live data."*
-- **Pricing Registry Verification:** Not yet populated — scheduled for Phase 5 with official USD source URLs and verification dates.
-- **Git Repository Not Yet Initialized:** Directory currently has no `.git` history; initialize before daily commits to satisfy the assignment PDF's 5+ distinct calendar days commit requirement.
+## 7. Current Phase 3 Technical Notes
+- **Dependency Advisory Resolved:** `zod` upgraded to `4.6.7` addressing `GHSA-mrhx-c7xc-m3w5`. Full `npm audit` reports **`0 vulnerabilities`**.
+- **ESLint 9 Deprecation Notice:** `eslint@9.39.5` remains pinned for `eslint-config-next` compatibility; revisit during Phase 10 maintenance review.
+- **Unverified Model Catalog (Honest Phase 3 State):** `src/lib/pricing/catalog.ts` defines 18 model slots across 6 providers with `dataStatus: 'unavailable'` and `null` prices — no fabricated prices, benchmarks, or capabilities exist. Users may supply explicit custom USD rates per 1M tokens to run baseline math now; verified official pricing arrives in Phase 5 (`PRICING_SOURCES.md` & `MODEL_TIERS.md`).
+- **Git Repository Initialized:** Root commit `a3e8559` created cleanly on `main`. Note: all work so far occurred on `2026-12-19`; additional distinct calendar days of commits are needed over the 6-day window to meet the assignment PDF's `≥5 distinct calendar days` commit rule.
+- **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math and Zod validation (`15/15` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.
+- **Unused-in-Hobby Note:** `src/components/ui/dialog.tsx` is active for delete confirmation; `0002_leads_disabled.sql` is authored but strictly inactive on Vercel Hobby.

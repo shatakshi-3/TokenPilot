@@ -3,20 +3,22 @@
 > Format follows the assignment PDF requirement: one entry per day for all 6 days (`## Day X — YYYY-MM-DD`). Honest entries only; verified against workspace state and git history.
 
 ## Day 1 — 2026-12-19
-**Hours worked:** 2.5
-**Shipped today:** Completed Phase 0 (workspace inspection, zero-budget audit of Vercel Hobby/Supabase Free/GitHub Free/Ollama/Resend Free, PDF-aligned `PRD.md`, `FREE_TIER_AUDIT.md`, `KNOWN_LIMITATIONS.md`, `DEPLOYMENT.md` draft). After user approval with 5 final clarifications, completed **Phase 1 — Architecture & Technical Design** (`ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `COST_ENGINE.md`), then updated Phase 1 docs with all 4 conditional-approval items (explicit server-side auth boundary over `service_role`, `public_reports` `security_invoker = true` & mandatory leakage tests, provider/model `stackableWithPromptCaching` compatibility gate, and 10k reports/day marked theoretical scaling scenario). Completed **Phase 2 — Design System & Application Foundation**: scaffolded Next.js `16.5.3` + React `19.1.0` + TypeScript `5.8.3` + Tailwind CSS v4 + shadcn/ui-style Radix primitives + Lucide icons, `.env.example`, Zod env & feature-flag guard (`server-only`), shared header/footer/prototype banner, responsive landing page (with clearly labeled illustrative preview, zero fake testimonials, 5-item Radix FAQ), clean `/analyze`, `/methodology`, `/privacy`, `/terms` pages, and `/api/health`. Verified `tsc --noEmit` (0 errors), `eslint` (0 errors/warnings), and `next build` (passed after clearing cached sandbox `.next`).
-**Learned:** Turbopack caches loopback loader failure artifacts inside `.next` after a sandboxed build; clearing `.next` resolved the clean host build immediately. Also caught `zod <4.6.6` advisory `GHSA-mrhx-c7xc-m3w5` via `npm audit --omit=dev` (logged for upgrade to `zod@4.x` before accepting untrusted payloads in Phase 3).
-**Stuck on:** Waiting for user review and approval of Phase 2 before starting Phase 3 (Workload Analyzer). `CUSTOMER_CONVERSATIONS.md` remains pending 3 real user-conducted interviews.
-**Tomorrow:** Upon Phase 2 approval, upgrade `zod` to `4.x` and implement Phase 3 — multi-line Workload Analyzer with CRUD, validation, review flow, and `localStorage` persistence.
+**Hours worked:** 4.0
+**Shipped today:** Completed Phase 0 (workspace inspection, zero-budget audit, PDF-aligned `PRD.md`, `FREE_TIER_AUDIT.md`, `KNOWN_LIMITATIONS.md`, `DEPLOYMENT.md` draft). Completed Phase 1 (`ARCHITECTURE.md`, `DATABASE_SCHEMA.md`, `COST_ENGINE.md`) incorporating all 5 clarifications and 4 conditional-approval updates (server-side authorization over `service_role`, `public_reports` `security_invoker = true`, `stackableWithPromptCaching` compatibility gate, 10k reports/day marked theoretical). Completed Phase 2 (Next.js `16.5.3` + TS + Tailwind v4 + Radix primitives + landing page + `/methodology`, `/privacy`, `/terms`, `/api/health`). Initialized Git repo and committed Phase 0–2 baseline (`a3e8559`). Completed **Phase 3 — Workload Analyzer, Migrations, Deterministic Cost Engine & Automated Tests**: upgraded `zod` to `4.6.7` (resolved `GHSA-mrhx-c7xc-m3w5`; `0 vulnerabilities`), installed `decimal.js`, `react-hook-form`, `@hookform/resolvers`, `vitest`, authored `supabase/migrations/0001_initial_schema.sql` & disabled `0002_leads_disabled.sql`, built `src/lib/pricing/` types/lookup + 18-model pending Phase 5 catalog (no invented prices), built complete deterministic `src/lib/cost-engine/`, built shared Zod v4 validation (`src/lib/validation/workload.ts`), built full responsive Workload Analyzer UI (`WorkloadForm`, `WorkloadWorkspace` with CRUD, duplicate, accessible delete confirmation, `useSyncExternalStore`-backed `localStorage` draft persistence, and deterministic review summary), and wrote 15 passing Vitest unit tests (`cost-engine.test.ts` + `validation.test.ts`).
+**Learned:** Upgrading to `zod@4.6.7` resolved the high-severity advisory with zero breaking changes to our schemas. Using `useSyncExternalStore` for `localStorage` draft hydration cleanly satisfied React 19 strict `react-hooks/set-state-in-effect` and provided cross-tab sync. Moving ID generation to module scope resolved `react-hooks/purity`. Using `import.meta.dirname` in `vitest.config.mts` removed Vite's CJS loader warning.
+**Stuck on:** Waiting for user review and approval of Phase 3 before beginning Phase 4 (optional local Ollama plain-English extraction). Official provider pricing verification remains scheduled for Phase 5; `CUSTOMER_CONVERSATIONS.md` remains pending 3 real user-conducted interviews.
+**Tomorrow:** Upon approval, begin Phase 4 (optional local Ollama extraction adapter with Zod validation, editable confirmation, inferred badges, and graceful fallback).
 
 ---
 
-### Phase 2 Verification & Status Note
+### Phase 3 Verification & Status Note
+- **Git History:** Root commit `a3e8559` (Phase 0–2 baseline) + Phase 3 Conventional Commit on `main`.
 - **Checks Executed:**
-  - `npm run typecheck` (`tsc --noEmit`): **PASS** (0 errors)
-  - `npm run lint` (`eslint`): **PASS** (0 errors, 0 warnings)
-  - `npm run build` (`next build`): **PASS** (8/8 static routes + dynamic `/api/health`)
-  - `npm audit --omit=dev`: **1 high severity finding** (`zod <4.6.6`, `GHSA-mrhx-c7xc-m3w5`, fix via `zod@4.6.7` — scheduled for Phase 3 before untrusted user form/API payloads).
-- **Disabled on Hobby:** `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, `ENABLE_AI_INTAKE=false`.
-- **Not Started (By Scope):** Workload Analyzer (Phase 3), Ollama Intake (Phase 4), Pricing Registry (Phase 5), Cost Engine (Phase 6), Dashboard (Phase 7), Database/Supabase (Phase 8).
-- **Pending User Action:** Review/approve Phase 2 to unlock Phase 3; conduct 3 real interviews for `CUSTOMER_CONVERSATIONS.md`.
+  - `npm test` (`vitest run`): **PASS** (`2` test files, `15/15` tests passed)
+  - `npm run typecheck` (`tsc --noEmit`): **PASS** (`0` errors)
+  - `npm run lint` (`eslint`): **PASS** (`0` errors, `0` warnings)
+  - `npm run build` (`next build`): **PASS** (`8/8` static routes + dynamic `/api/health`)
+  - `npm audit`: **PASS** (`0 vulnerabilities` — `GHSA-mrhx-c7xc-m3w5` resolved via `zod@4.6.7`)
+- **Disabled on Hobby:** `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, `ENABLE_AI_INTAKE=false`, `0002_leads_disabled.sql` inactive.
+- **Not Started (By Scope):** Ollama Intake (Phase 4), Verified Official Pricing Registry & `PRICING_SOURCES.md` / `MODEL_TIERS.md` (Phase 5), Full Recharts Dashboard (Phase 7), Live Supabase Integration & OG Images (Phase 8/9).
+- **Pending User Action:** Review/approve Phase 3; conduct 3 real interviews for `CUSTOMER_CONVERSATIONS.md`.
