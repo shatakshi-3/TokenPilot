@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
 
 # debug
 npm-debug.log*
@@ -33,7 +35,7 @@ yarn-error.log*
 # local env files (never commit real secrets)
 .env
 .env.local
-.env*.local
+.env.*
 !.env.example
 
 # typescript
