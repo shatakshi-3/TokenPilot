@@ -103,6 +103,8 @@ export interface LineOptimizationResult {
   monthlyInputTokens: string;
   monthlyOutputTokens: string;
 
+  baselineInputCostUsd: string;
+  baselineOutputCostUsd: string;
   baselineMonthlyCostUsd: string;
   optimizedMonthlyCostUsd: string;
   monthlySavingsUsd: string;
@@ -173,6 +175,8 @@ export interface PortfolioReport {
   unpricedWorkloadCount: number;
 
   totals: {
+    baselineInputCostUsd: string;
+    baselineOutputCostUsd: string;
     baselineMonthlyCostUsd: string;
     optimizedMonthlyCostUsd: string;
     monthlySavingsUsd: string;

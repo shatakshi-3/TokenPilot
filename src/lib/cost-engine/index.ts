@@ -65,6 +65,8 @@ export function calculateReport(
 
   const lines = workloads.map((w) => calculateWorkloadLine(w, registry, options));
 
+  let totalBaselineInput = ZERO;
+  let totalBaselineOutput = ZERO;
   let totalBaseline = ZERO;
   let totalOptimized = ZERO;
   let totalModelStep = ZERO;
@@ -82,6 +84,8 @@ export function calculateReport(
       continue;
     }
     pricedCount += 1;
+    totalBaselineInput = totalBaselineInput.plus(toDecimal(line.baselineInputCostUsd));
+    totalBaselineOutput = totalBaselineOutput.plus(toDecimal(line.baselineOutputCostUsd));
     totalBaseline = totalBaseline.plus(toDecimal(line.baselineMonthlyCostUsd));
     totalOptimized = totalOptimized.plus(toDecimal(line.optimizedMonthlyCostUsd));
     totalModelStep = totalModelStep.plus(toDecimal(line.pipeline.modelStepSavingsUsd));
@@ -142,6 +146,8 @@ export function calculateReport(
     pricedWorkloadCount: pricedCount,
     unpricedWorkloadCount: unpricedCount,
     totals: {
+      baselineInputCostUsd: roundMoney(totalBaselineInput),
+      baselineOutputCostUsd: roundMoney(totalBaselineOutput),
       baselineMonthlyCostUsd: roundMoney(totalBaseline),
       optimizedMonthlyCostUsd: roundMoney(totalOptimized),
       monthlySavingsUsd: roundMoney(totalMonthlySavings),

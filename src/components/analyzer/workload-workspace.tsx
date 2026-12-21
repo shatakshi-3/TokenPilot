@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
+  ArrowRight,
   CheckCircle2,
   Copy,
   Pencil,
   Plus,
   Trash2,
-  Calculator,
   Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,15 +34,14 @@ import { MODEL_CATALOG, PRICING_LAST_VERIFIED_DATE } from "@/lib/pricing/catalog
 import { PROVIDER_OPTIONS } from "@/lib/pricing/types";
 import {
   MAX_WORKLOAD_LINES,
-  workloadListSchema,
   type WorkloadLineInput,
 } from "@/lib/validation/workload";
-
-const STORAGE_KEY = "tokenpilot:draft:v1";
-const listeners = new Set<() => void>();
-const EMPTY_DRAFT: WorkloadLineInput[] = [];
-let cachedRaw: string | null = null;
-let cachedParsed: WorkloadLineInput[] = EMPTY_DRAFT;
+import {
+  getServerDraftSnapshot,
+  readDraftSnapshot,
+  subscribeDraft,
+  writeDraftWorkloads,
+} from "@/lib/storage/draft";
 
 function generateId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -50,70 +50,17 @@ function generateId(): string {
   return `wl-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-function readDraftSnapshot(): WorkloadLineInput[] {
-  if (typeof window === "undefined") return EMPTY_DRAFT;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === cachedRaw) return cachedParsed;
-    cachedRaw = raw;
-    if (!raw || raw.length > 250_000) {
-      cachedParsed = EMPTY_DRAFT;
-      return cachedParsed;
-    }
-    const parsedJson: unknown = JSON.parse(raw);
-    const validated = workloadListSchema.safeParse(parsedJson);
-    cachedParsed = validated.success ? validated.data : EMPTY_DRAFT;
-    return cachedParsed;
-  } catch {
-    cachedRaw = null;
-    cachedParsed = EMPTY_DRAFT;
-    return EMPTY_DRAFT;
-  }
-}
-
-function writeDraft(next: WorkloadLineInput[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    const serialized = JSON.stringify(next);
-    window.localStorage.setItem(STORAGE_KEY, serialized);
-    cachedRaw = serialized;
-    cachedParsed = next;
-  } catch {
-    // Ignore storage quota errors gracefully
-    cachedParsed = next;
-  }
-  for (const listener of listeners) listener();
-}
-
-function subscribeDraft(listener: () => void): () => void {
-  listeners.add(listener);
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) {
-      cachedRaw = null;
-      listener();
-    }
-  };
-  if (typeof window !== "undefined") {
-    window.addEventListener("storage", handleStorage);
-  }
-  return () => {
-    listeners.delete(listener);
-    if (typeof window !== "undefined") {
-      window.removeEventListener("storage", handleStorage);
-    }
-  };
-}
-
 interface WorkloadWorkspaceProps {
   aiIntakeEnabled?: boolean;
 }
 
 export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspaceProps) {
-  const workloads = useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     subscribeDraft,
     readDraftSnapshot,
-    () => EMPTY_DRAFT,
+    getServerDraftSnapshot,
   );
+  const workloads = snapshot.workloads;
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -123,7 +70,6 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
   const [pendingDelete, setPendingDelete] = useState<WorkloadLineInput | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
-  const [showReview, setShowReview] = useState(false);
 
   const showForm = formOpen ?? (hydrated && workloads.length === 0);
 
@@ -138,7 +84,7 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
 
   const handleSave = (line: WorkloadLineInput) => {
     if (editingLine) {
-      writeDraft(workloads.map((item) => (item.id === line.id ? line : item)));
+      writeDraftWorkloads(workloads.map((item) => (item.id === line.id ? line : item)));
       setEditingLine(null);
       setFormOpen(false);
       announce(`Updated "${line.workloadName}".`);
@@ -150,7 +96,7 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
       return;
     }
 
-    writeDraft([...workloads, line]);
+    writeDraftWorkloads([...workloads, line]);
     setFormOpen(false);
     announce(`Added "${line.workloadName}". Draft saved automatically in this browser.`);
   };
@@ -165,14 +111,14 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
       id: generateId(),
       workloadName: `${line.workloadName} (Copy)`.slice(0, 100),
     };
-    writeDraft([...workloads, duplicated]);
+    writeDraftWorkloads([...workloads, duplicated]);
     announce(`Duplicated "${line.workloadName}".`);
   };
 
   const confirmDelete = () => {
     if (!pendingDelete) return;
     const removedName = pendingDelete.workloadName;
-    writeDraft(workloads.filter((item) => item.id !== pendingDelete.id));
+    writeDraftWorkloads(workloads.filter((item) => item.id !== pendingDelete.id));
     if (editingLine?.id === pendingDelete.id) {
       setEditingLine(null);
       setFormOpen(false);
@@ -188,9 +134,8 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
       announce(`Limit reached: maximum ${MAX_WORKLOAD_LINES} workload lines.`);
       return;
     }
-    writeDraft([...workloads, ...accepted]);
+    writeDraftWorkloads([...workloads, ...accepted]);
     setFormOpen(false);
-    setShowReview(false);
     announce(
       `Added ${accepted.length} confirmed workload ${accepted.length === 1 ? "line" : "lines"} from intake.`,
     );
@@ -261,7 +206,6 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
               onClick={() => {
                 setEditingLine(null);
                 setFormOpen(true);
-                setShowReview(false);
               }}
               disabled={workloads.length >= MAX_WORKLOAD_LINES}
             >
@@ -352,7 +296,6 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
                         onClick={() => {
                           setEditingLine(line);
                           setFormOpen(true);
-                          setShowReview(false);
                         }}
                       >
                         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -415,96 +358,27 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
         </Card>
       ) : null}
 
-      {/* Review & Deterministic Engine Summary Trigger */}
+      {/* Open Results Dashboard CTA */}
       {workloads.length > 0 && !showForm ? (
-        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-border bg-surface p-5 sm:flex-row sm:items-center">
+        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-primary/25 bg-blue-50/40 p-5 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold text-foreground">
-              Ready to review {workloads.length} workload{" "}
+              Ready to inspect {workloads.length} workload{" "}
               {workloads.length === 1 ? "line" : "lines"}?
             </p>
             <p className="text-xs text-muted-foreground">
-              Runs the deterministic Decimal.js engine using verified USD
-              pricing ({PRICING_LAST_VERIFIED_DATE}). Full Recharts dashboard
-              arrives in Phase 7.
+              Opens the deterministic Results Dashboard using verified USD
+              pricing ({PRICING_LAST_VERIFIED_DATE}). No data is sent to any
+              server or placed in URL parameters.
             </p>
           </div>
-          <Button onClick={() => setShowReview((prev) => !prev)}>
-            <Calculator className="h-4 w-4" aria-hidden="true" />
-            {showReview ? "Hide Review Summary" : "Review Workloads & Baseline"}
+          <Button asChild size="lg" className="shrink-0">
+            <Link href="/results">
+              View Results Dashboard
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </Button>
         </div>
-      ) : null}
-
-      {/* Deterministic Review Panel (Phase 3 preview; full dashboard in Phase 7) */}
-      {showReview && report ? (
-        <Card className="border-primary/30 bg-surface-muted">
-          <CardHeader>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">Deterministic Preview (USD)</Badge>
-              {report.hasUnverifiedModels ? (
-                <Badge variant="assumption">
-                  <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                  Contains unverified or unavailable pricing
-                </Badge>
-              ) : null}
-            </div>
-            <CardTitle className="pt-1 text-lg">
-              Pre-Dashboard Review Summary
-            </CardTitle>
-            <CardDescription>
-              Calculated purely with deterministic TypeScript math (zero AI)
-              against official USD rates verified {PRICING_LAST_VERIFIED_DATE}.
-              Full interactive charts launch in Phase 7.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-border bg-surface p-4">
-                <p className="text-xs text-muted-foreground">
-                  Priced baseline / mo
-                </p>
-                <p className="mt-1 font-mono text-xl font-semibold text-foreground tabular-nums">
-                  {formatUsd(report.totals.baselineMonthlyCostUsd)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {report.pricedWorkloadCount} priced · {report.unpricedWorkloadCount} unavailable
-                </p>
-              </div>
-              <div className="rounded-lg border border-border bg-surface p-4">
-                <p className="text-xs text-muted-foreground">
-                  Optimized / mo (core)
-                </p>
-                <p className="mt-1 font-mono text-xl font-semibold text-primary tabular-nums">
-                  {formatUsd(report.totals.optimizedMonthlyCostUsd)}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  No double-counting
-                </p>
-              </div>
-              <div className="rounded-lg border border-assumption-border bg-assumption-bg p-4">
-                <p className="text-xs text-assumption">
-                  Illustrative {report.totals.committedDiscountPct}% scenario
-                </p>
-                <p className="mt-1 font-mono text-xl font-semibold text-assumption tabular-nums">
-                  {formatUsd(report.totals.committedScenarioMonthlyCostUsd)}
-                </p>
-                <p className="mt-1 text-[11px] text-assumption">
-                  Illustrative assumption only
-                </p>
-              </div>
-            </div>
-
-            {report.unpricedWorkloadCount > 0 ? (
-              <p className="rounded-lg border border-assumption-border bg-assumption-bg p-3 text-xs text-assumption">
-                {report.unpricedWorkloadCount} workload line(s) do not have
-                verified USD pricing and are excluded from dollar totals (never
-                assumed to cost $0). Edit those lines to supply explicit custom
-                USD per-1M token rates.
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
       ) : null}
 
       {/* Accessible Delete Confirmation Dialog */}

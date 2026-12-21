@@ -50,6 +50,8 @@ function makeDefaultValues(initial?: WorkloadLineInput | null): WorkloadLineForm
     monthlyRequests: 10000,
     avgInputTokensPerRequest: 1000,
     avgOutputTokensPerRequest: 300,
+    maxInputTokensPerRequest: undefined,
+    longContextRequestSharePct: undefined,
     taskCategory: "chat",
     qualityRequirement: "good enough is fine",
     repeatedPrefixPercentage: 0,
@@ -304,6 +306,70 @@ export function WorkloadForm({ initialValue, onSave, onCancel }: WorkloadFormPro
           ) : (
             <p id="help-out" className="text-xs text-muted-foreground">
               Average generated response tokens.
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Optional Per-Request Long-Context Distribution */}
+      <div className="grid gap-4 rounded-lg border border-border bg-surface-muted/60 p-3.5 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor="maxInputTokensPerRequest">
+            Max input tokens per request (optional)
+          </Label>
+          <Input
+            id="maxInputTokensPerRequest"
+            type="number"
+            min={0}
+            step={1}
+            placeholder="e.g., 8000"
+            className="font-mono"
+            aria-invalid={Boolean(errors.maxInputTokensPerRequest)}
+            aria-describedby={
+              errors.maxInputTokensPerRequest ? "err-max-in" : "help-max-in"
+            }
+            {...register("maxInputTokensPerRequest", {
+              setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+            })}
+          />
+          {errors.maxInputTokensPerRequest ? (
+            <p id="err-max-in" className="text-xs text-danger">
+              {errors.maxInputTokensPerRequest.message}
+            </p>
+          ) : (
+            <p id="help-max-in" className="text-xs text-muted-foreground">
+              Needed to confirm short-context eligibility (OpenAI ≤272K, Haiku ≤100K).
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="longContextRequestSharePct">
+            Long-context request share (%, optional)
+          </Label>
+          <Input
+            id="longContextRequestSharePct"
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            placeholder="e.g., 5"
+            className="font-mono"
+            aria-invalid={Boolean(errors.longContextRequestSharePct)}
+            aria-describedby={
+              errors.longContextRequestSharePct ? "err-lc-share" : "help-lc-share"
+            }
+            {...register("longContextRequestSharePct", {
+              setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+            })}
+          />
+          {errors.longContextRequestSharePct ? (
+            <p id="err-lc-share" className="text-xs text-danger">
+              {errors.longContextRequestSharePct.message}
+            </p>
+          ) : (
+            <p id="help-lc-share" className="text-xs text-muted-foreground">
+              Share of requests exceeding the model&apos;s threshold (leave blank for conservative bound).
             </p>
           )}
         </div>

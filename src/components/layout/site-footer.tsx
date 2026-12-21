@@ -41,6 +41,11 @@ export function SiteFooter() {
                   Workload Analyzer
                 </Link>
               </li>
+              <li>
+                <Link href="/results" className="hover:text-foreground">
+                  Results Dashboard
+                </Link>
+              </li>
             </ul>
           </div>
 

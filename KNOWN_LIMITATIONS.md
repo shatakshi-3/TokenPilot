@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-21 (Phase 6 — Deep Cost Engine & Pricing Integrity Audit Complete)
+**Last Updated:** 2026-12-21 (Phase 7 — Results Dashboard Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -55,5 +55,6 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 - **Provisional Quality Tiers:** `MODEL_TIERS.md` placements are evidence-informed eligibility filters combining official docs with Arena AI leaderboard context — **not** guaranteed prompt-level equivalence or numeric benchmark claims.
 - **Git Repository Initialized:** Root commit `a3e8559` pushed to `https://github.com/shatakshi-3/TokenPilot.git` (now spanning 2 distinct calendar days: `2026-12-19` and `2026-12-21`; 3+ more distinct calendar days needed for the PDF's `≥5` rule).
 - **Live Ollama Inference Untested Locally:** Because `ollama` is not installed on this machine, `POST /api/intake` has been verified via mocked `fetch` tests and unit/handler tests (`23/23` passing), not against a live local Ollama binary.
+- **Phase 7 Scope & Visualization Notes:** `/results` reads exclusively from the browser's `tokenpilot:draft:v1` `localStorage` draft (zero URL query params, zero database persistence yet — Supabase saving, public `/r/[publicId]` URLs, and dynamic OG images arrive in Phases 8–9). Recharts prints a benign `width(0)/height(0)` stderr notice inside `jsdom` tests because jsdom has no CSS layout engine; real browsers measure explicit `h-56`/`h-64` containers. Promotional Meterline CTAs, lead capture, and transactional email remain strictly disabled on Vercel Hobby.
 - **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math, Zod validation, and intake security/validation (`23/23` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.
 - **Unused-in-Hobby Note:** `src/components/ui/dialog.tsx` is active for delete confirmation; `0002_leads_disabled.sql` is authored but strictly inactive on Vercel Hobby.
