@@ -1,7 +1,12 @@
 import { AlertCircle, CheckCircle2, Layers, ShieldAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatUsd, type CompatibilityNote, type PortfolioReport } from "@/lib/cost-engine";
+import {
+  formatConservationEquation,
+  formatUsd,
+  type CompatibilityNote,
+  type PortfolioReport,
+} from "@/lib/cost-engine";
 
 interface LeverBreakdownProps {
   report: PortfolioReport;
@@ -39,10 +44,15 @@ export function LeverBreakdown({
         </h2>
         <p className="text-xs text-muted-foreground">
           Applied sequentially so no token is discounted twice:{" "}
-          <span className="font-mono text-foreground">
-            {formatUsd(report.totals.baselineMonthlyCostUsd)} −{" "}
-            {formatUsd(report.totals.monthlySavingsUsd)} ={" "}
-            {formatUsd(report.totals.optimizedMonthlyCostUsd)}
+          <span
+            data-testid="conservation-equation"
+            className="font-mono text-foreground"
+          >
+            {formatConservationEquation(
+              report.totals.baselineMonthlyCostUsd,
+              report.totals.monthlySavingsUsd,
+              report.totals.optimizedMonthlyCostUsd,
+            )}
           </span>
         </p>
       </div>

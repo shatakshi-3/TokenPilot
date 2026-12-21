@@ -181,4 +181,9 @@ export function calculateReport(
 }
 
 export * from "@/lib/cost-engine/types";
-export { formatUsd, formatTokenCount } from "@/lib/cost-engine/format";
+export {
+  formatUsd,
+  formatUsdExact,
+  formatConservationEquation,
+  formatTokenCount,
+} from "@/lib/cost-engine/format";

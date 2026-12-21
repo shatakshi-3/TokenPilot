@@ -1,7 +1,7 @@
 import { AlertCircle, ArrowDownRight, CheckCircle2, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatUsd, type PortfolioReport } from "@/lib/cost-engine";
+import { formatUsdExact, type PortfolioReport } from "@/lib/cost-engine";
 
 interface ExecutiveSummaryProps {
   report: PortfolioReport;
@@ -58,7 +58,7 @@ export function ExecutiveSummary({
               data-testid="kpi-baseline"
               className="mt-1.5 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums"
             >
-              {formatUsd(report.totals.baselineMonthlyCostUsd)}
+              {formatUsdExact(report.totals.baselineMonthlyCostUsd)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {report.pricedWorkloadCount} priced
@@ -78,7 +78,7 @@ export function ExecutiveSummary({
               data-testid="kpi-optimized"
               className="mt-1.5 font-mono text-2xl font-semibold tracking-tight text-primary tabular-nums"
             >
-              {formatUsd(report.totals.optimizedMonthlyCostUsd)}
+              {formatUsdExact(report.totals.optimizedMonthlyCostUsd)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Core levers only (no double-count)
@@ -105,14 +105,14 @@ export function ExecutiveSummary({
                 hasSavings ? "text-savings" : "text-foreground"
               }`}
             >
-              {formatUsd(report.totals.monthlySavingsUsd)}
+              {formatUsdExact(report.totals.monthlySavingsUsd)}
             </p>
             <p
               className={`mt-1 text-xs ${
                 hasSavings ? "text-savings/90" : "text-muted-foreground"
               }`}
             >
-              Projected annual: {formatUsd(report.totals.annualSavingsUsd)}/yr (×12)
+              Projected annual: {formatUsdExact(report.totals.annualSavingsUsd)}/yr (×12)
             </p>
           </CardContent>
         </Card>
