@@ -205,6 +205,14 @@ export function SpendCharts({ report }: SpendChartsProps) {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <figcaption className="sr-only">
+                {groupData
+                  .map(
+                    (d) =>
+                      `${d.fullName}: baseline ${formatUsd(d.baseline)}, optimized ${formatUsd(d.optimized)}`,
+                  )
+                  .join("; ")}
+              </figcaption>
             </figure>
           </CardContent>
         </Card>
@@ -243,6 +251,10 @@ export function SpendCharts({ report }: SpendChartsProps) {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <figcaption className="sr-only">
+                Baseline input token cost: {formatUsd(report.totals.baselineInputCostUsd)};
+                baseline output token cost: {formatUsd(report.totals.baselineOutputCostUsd)}.
+              </figcaption>
             </figure>
           </CardContent>
         </Card>
@@ -281,6 +293,13 @@ export function SpendCharts({ report }: SpendChartsProps) {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
+              <figcaption className="sr-only">
+                Sequential monthly savings by lever — Model or routing:{" "}
+                {formatUsd(report.leverContributions.modelOptimizationUsd)}; Prompt caching:{" "}
+                {formatUsd(report.leverContributions.promptCachingUsd)}; Batch pricing:{" "}
+                {formatUsd(report.leverContributions.batchProcessingUsd)}. Total:{" "}
+                {formatUsd(report.totals.monthlySavingsUsd)}.
+              </figcaption>
             </figure>
           </CardContent>
         </Card>

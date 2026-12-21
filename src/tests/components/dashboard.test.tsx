@@ -11,6 +11,7 @@ import { calculateReport } from "@/lib/cost-engine";
 import { MODEL_CATALOG } from "@/lib/pricing/catalog";
 import type { PublicFeatureFlags } from "@/lib/config/public-flags";
 import {
+  resetDraftCacheForTests,
   WORKLOAD_DRAFT_STORAGE_KEY,
   writeDraftWorkloads,
 } from "@/lib/storage/draft";
@@ -24,6 +25,7 @@ class ResizeObserverStub {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+  resetDraftCacheForTests();
   window.localStorage.clear();
 });
 
@@ -61,6 +63,26 @@ describe("Results Dashboard Components (Phase 7)", () => {
     expect(
       screen.getByRole("link", { name: /Return to Workload Analyzer/i }),
     ).toHaveAttribute("href", "/analyze");
+  });
+
+  it("handles oversized drafts and blocked localStorage getItem errors without infinite loops", () => {
+    window.localStorage.setItem(WORKLOAD_DRAFT_STORAGE_KEY, "x".repeat(250_001));
+    render(<ResultsDashboard flags={HOBBY_FLAGS} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/exceeded the safe size limit/i);
+
+    cleanup();
+    resetDraftCacheForTests();
+    const spy = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementation(() => {
+        throw new DOMException("Blocked", "SecurityError");
+      });
+    try {
+      render(<ResultsDashboard flags={HOBBY_FLAGS} />);
+      expect(screen.getByRole("alert")).toHaveTextContent(/unavailable or blocked/i);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("renders accurate baseline vs optimized totals, Meterline separation, and NO promo CTA on Hobby", () => {

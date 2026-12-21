@@ -41,44 +41,55 @@ export function WorkloadRecommendations({
       {/* Portfolio Top 3 Actionable Recommendations */}
       {report.topRecommendations.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-3">
-          {report.topRecommendations.map((rec, index) => (
-            <Card key={`${rec.workloadId}-${index}`} className="flex flex-col">
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <Badge variant="primary">#{index + 1} priority</Badge>
-                  <Badge
-                    variant={
-                      rec.difficulty === "low"
-                        ? "savings"
-                        : rec.difficulty === "medium"
-                          ? "assumption"
-                          : "neutral"
-                    }
-                  >
-                    {rec.difficulty} effort
-                  </Badge>
-                </div>
-                <CardTitle className="pt-2 text-sm">{rec.title}</CardTitle>
-                <CardDescription className="text-xs">{rec.action}</CardDescription>
-              </CardHeader>
-              <CardContent className="flex-1 space-y-2 text-xs text-muted-foreground">
-                <p className="font-mono text-base font-semibold text-savings tabular-nums">
-                  {formatUsd(rec.estimatedMonthlySavingsUsd)}/mo est.
-                </p>
-                <p>
-                  <strong className="text-foreground">Why:</strong> {rec.rationale}
-                </p>
-                <p>
-                  <strong className="text-foreground">Trade-off:</strong>{" "}
-                  {rec.tradeOffs}
-                </p>
-                <p>
-                  <strong className="text-foreground">Validate:</strong>{" "}
-                  {rec.validationStep}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
+          {report.topRecommendations.map((rec, index) => {
+            const parentLine = report.lines.find((l) => l.workloadId === rec.workloadId);
+            const hasCaveat = parentLine ? !parentLine.recommendationQualified : false;
+            const isOverride = parentLine?.pricingSource === "user_provided";
+            return (
+              <Card key={`${rec.workloadId}-${index}`} className="flex flex-col">
+                <CardHeader className="pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant="primary">#{index + 1} priority</Badge>
+                    <Badge
+                      variant={
+                        rec.difficulty === "low"
+                          ? "savings"
+                          : rec.difficulty === "medium"
+                            ? "assumption"
+                            : "neutral"
+                      }
+                    >
+                      {rec.difficulty} effort
+                    </Badge>
+                  </div>
+                  {hasCaveat || isOverride ? (
+                    <Badge variant="assumption" className="mt-1 w-fit text-[10px]">
+                      <AlertCircle className="h-3 w-3" aria-hidden="true" />
+                      {isOverride ? "Custom override · caveats apply" : "Qualified with caveats"}
+                    </Badge>
+                  ) : null}
+                  <CardTitle className="pt-2 text-sm">{rec.title}</CardTitle>
+                  <CardDescription className="text-xs">{rec.action}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex-1 space-y-2 text-xs text-muted-foreground">
+                  <p className="font-mono text-base font-semibold text-savings tabular-nums">
+                    {formatUsd(rec.estimatedMonthlySavingsUsd)}/mo est.
+                  </p>
+                  <p>
+                    <strong className="text-foreground">Why:</strong> {rec.rationale}
+                  </p>
+                  <p>
+                    <strong className="text-foreground">Trade-off:</strong>{" "}
+                    {rec.tradeOffs}
+                  </p>
+                  <p>
+                    <strong className="text-foreground">Validate:</strong>{" "}
+                    {rec.validationStep}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       ) : null}
 
@@ -120,10 +131,14 @@ export function WorkloadRecommendations({
                     <p className="text-xs text-muted-foreground">
                       Baseline model:{" "}
                       <span className="font-mono text-foreground">{line.model}</span>{" "}
-                      · Input: {formatTokenCount(line.monthlyInputTokens)} tok (
-                      {formatUsd(line.baselineInputCostUsd)}) · Output:{" "}
-                      {formatTokenCount(line.monthlyOutputTokens)} tok (
-                      {formatUsd(line.baselineOutputCostUsd)})
+                      · Input: {formatTokenCount(line.monthlyInputTokens)} tok
+                      {line.status === "calculated"
+                        ? ` (${formatUsd(line.baselineInputCostUsd)})`
+                        : ""}{" "}
+                      · Output: {formatTokenCount(line.monthlyOutputTokens)} tok
+                      {line.status === "calculated"
+                        ? ` (${formatUsd(line.baselineOutputCostUsd)})`
+                        : ""}
                     </p>
                   </div>
 
@@ -156,7 +171,9 @@ export function WorkloadRecommendations({
                     rel="noreferrer noopener"
                     className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
                   >
-                    Official baseline pricing source
+                    {line.pricingSource === "user_provided"
+                      ? "Official registry pricing reference (overridden by custom rates)"
+                      : "Official baseline pricing source"}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 ) : null}
