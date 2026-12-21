@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  MODEL_CATALOG,
+  PRICING_LAST_VERIFIED_DATE,
+  PRICING_REGISTRY_VERSION,
+} from "@/lib/pricing/catalog";
 
 export const metadata: Metadata = {
   title: "Pricing Methodology",
@@ -23,9 +28,9 @@ export default function MethodologyPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="neutral">Currency: USD ($)</Badge>
-        <Badge variant="assumption">
-          <AlertCircle className="h-3 w-3" aria-hidden="true" />
-          Registry verification pending Phase 5
+        <Badge variant="savings">
+          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+          Verified {PRICING_LAST_VERIFIED_DATE} ({PRICING_REGISTRY_VERSION})
         </Badge>
       </div>
 
@@ -101,11 +106,18 @@ export default function MethodologyPage() {
           </CardHeader>
           <CardContent className="space-y-2 text-sm leading-relaxed text-muted-foreground">
             <p>
-              In Phase 5, TokenPilot will populate official USD pricing from at
-              least six providers (flagship, mid-tier, and smallest models =
-              18+ models) with verification dates and official URLs recorded in{" "}
+              TokenPilot currently tracks{" "}
+              <strong className="text-foreground">{MODEL_CATALOG.length} models</strong>{" "}
+              across 6 providers (OpenAI, Anthropic, Google Gemini, Mistral,
+              DeepSeek, and Groq hosted open-weight), verified on{" "}
+              <strong className="text-foreground">{PRICING_LAST_VERIFIED_DATE}</strong>{" "}
+              with official URLs documented in{" "}
               <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                 PRICING_SOURCES.md
+              </code>{" "}
+              and quality tiers documented in{" "}
+              <code className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                MODEL_TIERS.md
               </code>
               .
             </p>

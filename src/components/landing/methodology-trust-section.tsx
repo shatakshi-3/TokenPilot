@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FileCheck2, ShieldAlert, Scale } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PRICING_LAST_VERIFIED_DATE } from "@/lib/pricing/catalog";
 
 export function MethodologyTrustSection() {
   return (
@@ -12,8 +13,8 @@ export function MethodologyTrustSection() {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-6">
-            <Badge variant="assumption" className="mb-4">
-              Pricing registry verification: scheduled in Phase 5
+            <Badge variant="savings" className="mb-4">
+              Pricing verified: {PRICING_LAST_VERIFIED_DATE} · 6 providers · 18 models
             </Badge>
             <h2 className="text-2xl font-bold tracking-tight text-navy sm:text-3xl">
               Built for verification, not guesswork

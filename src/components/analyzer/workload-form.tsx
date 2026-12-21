@@ -13,7 +13,7 @@ import {
   QUALITY_REQUIREMENT_OPTIONS,
   TASK_CATEGORY_OPTIONS,
 } from "@/lib/pricing/types";
-import { MODEL_CATALOG } from "@/lib/pricing/catalog";
+import { MODEL_CATALOG, PRICING_LAST_VERIFIED_DATE } from "@/lib/pricing/catalog";
 import {
   workloadLineSchema,
   type WorkloadLineFormValues,
@@ -46,7 +46,7 @@ function makeDefaultValues(initial?: WorkloadLineInput | null): WorkloadLineForm
     id,
     workloadName: "",
     provider: "openai",
-    model: "openai/flagship-pending",
+    model: "openai/gpt-6.2-astra",
     monthlyRequests: 10000,
     avgInputTokensPerRequest: 1000,
     avgOutputTokensPerRequest: 300,
@@ -182,11 +182,10 @@ export function WorkloadForm({ initialValue, onSave, onCancel }: WorkloadFormPro
       <div className="flex items-start gap-2.5 rounded-lg border border-assumption-border bg-assumption-bg p-3 text-xs text-assumption">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <p className="leading-relaxed">
-          Official provider USD pricing is scheduled for verification in Phase 5.
-          Leave custom rates blank to mark this line as{" "}
-          <strong>pricing unavailable</strong> (never assumed to be $0), or
-          enter your known USD rates per 1M tokens below to run deterministic
-          baseline math immediately.
+          USD pricing for 18 models across 6 providers was last verified{" "}
+          <strong>{PRICING_LAST_VERIFIED_DATE}</strong>. Leave custom rates
+          blank to use published registry rates, or enter your own negotiated
+          USD prices per 1M tokens below (required for custom/unlisted models).
         </p>
       </div>
 

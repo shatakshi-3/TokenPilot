@@ -29,7 +29,7 @@ import {
   formatTokenCount,
   formatUsd,
 } from "@/lib/cost-engine";
-import { MODEL_CATALOG } from "@/lib/pricing/catalog";
+import { MODEL_CATALOG, PRICING_LAST_VERIFIED_DATE } from "@/lib/pricing/catalog";
 import { PROVIDER_OPTIONS } from "@/lib/pricing/types";
 import {
   MAX_WORKLOAD_LINES,
@@ -207,8 +207,8 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <p className="leading-relaxed">
             Workloads save automatically in your browser (localStorage) across
-            reloads. No account, email, or external AI API is used. Full results
-            charts arrive in Phase 7; verified official prices arrive in Phase 5.
+            reloads. No account, email, or external AI API is used. Registry USD
+            pricing last verified {PRICING_LAST_VERIFIED_DATE}.
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -424,8 +424,9 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
               {workloads.length === 1 ? "line" : "lines"}?
             </p>
             <p className="text-xs text-muted-foreground">
-              Runs the deterministic Decimal.js engine immediately. Official
-              registry pricing arrives in Phase 5.
+              Runs the deterministic Decimal.js engine using verified USD
+              pricing ({PRICING_LAST_VERIFIED_DATE}). Full Recharts dashboard
+              arrives in Phase 7.
             </p>
           </div>
           <Button onClick={() => setShowReview((prev) => !prev)}>
@@ -452,9 +453,9 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
               Pre-Dashboard Review Summary
             </CardTitle>
             <CardDescription>
-              Calculated purely with deterministic TypeScript math (zero AI).
-              Full charts, top-3 model comparisons, and recommendations launch in
-              Phase 7 once official Phase 5 pricing is verified.
+              Calculated purely with deterministic TypeScript math (zero AI)
+              against official USD rates verified {PRICING_LAST_VERIFIED_DATE}.
+              Full interactive charts launch in Phase 7.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -496,10 +497,10 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
 
             {report.unpricedWorkloadCount > 0 ? (
               <p className="rounded-lg border border-assumption-border bg-assumption-bg p-3 text-xs text-assumption">
-                {report.unpricedWorkloadCount} workload line(s) do not yet have
+                {report.unpricedWorkloadCount} workload line(s) do not have
                 verified USD pricing and are excluded from dollar totals (never
-                assumed to cost $0). Edit a line to add custom rates or await
-                Phase 5 verified pricing.
+                assumed to cost $0). Edit those lines to supply explicit custom
+                USD per-1M token rates.
               </p>
             ) : null}
           </CardContent>

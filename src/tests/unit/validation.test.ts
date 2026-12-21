@@ -11,7 +11,7 @@ const validLine = {
   id: "line-1",
   workloadName: "Support Chatbot",
   provider: "openai" as const,
-  model: "openai/mid-pending",
+  model: "openai/gpt-6.2-sol",
   monthlyRequests: 50000,
   avgInputTokensPerRequest: 1500,
   avgOutputTokensPerRequest: 500,

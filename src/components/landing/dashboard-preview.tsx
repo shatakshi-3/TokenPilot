@@ -133,7 +133,7 @@ export function DashboardPreview() {
           Deterministic decimal math — zero LLM guesswork
         </span>
         <span className="text-[11px]">
-          Illustrative preview · real calculations use Phase 5 verified pricing
+          Illustrative preview · analyzer uses verified USD pricing (2026-12-21)
         </span>
       </div>
     </div>
