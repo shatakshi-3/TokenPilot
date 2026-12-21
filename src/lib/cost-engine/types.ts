@@ -14,6 +14,10 @@ export interface WorkloadInput {
   monthlyRequests: number;
   avgInputTokensPerRequest: number;
   avgOutputTokensPerRequest: number;
+  /** Optional per-request maximum input tokens (required to prove short-context eligibility) */
+  maxInputTokensPerRequest?: number;
+  /** Optional share (0..100%) of requests exceeding a model's long-context threshold */
+  longContextRequestSharePct?: number;
   taskCategory: TaskCategory;
   qualityRequirement: QualityRequirement;
   repeatedPrefixPercentage: number;
@@ -42,11 +46,16 @@ export interface EngineOptions {
    * - "off-peak": explicitly confirms workloads execute outside UTC peak windows
    */
   deepseekScheduleMode?: "conservative-peak" | "off-peak";
-  /** Optional UTC execution timestamp; if provided, derives DeepSeek peak/off-peak window */
+  /** Optional UTC execution timestamp; only applies to single-timestamp workloads */
   executionTimestampUtc?: Date | string;
   /**
+   * Describes whether executionTimestampUtc represents the whole workload.
+   * Recurring, mixed, or unknown workloads NEVER silently receive off-peak pricing.
+   */
+  workloadExecutionPattern?: "single-timestamp" | "recurring" | "mixed" | "unknown";
+  /**
    * Whether Mistral regional EU/global endpoint (+10%) applies.
-   * Defaults to "unconfirmed" so Mistral recommendations stay qualified/warned unless false.
+   * Only strict boolean `false` confirms global endpoint; missing/invalid stays "unconfirmed".
    */
   mistralRegionalEndpoint?: boolean | "unconfirmed";
 }

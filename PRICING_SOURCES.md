@@ -1,6 +1,6 @@
 # TokenPilot — Pricing Sources
 
-**Registry Version:** `2026-12-21-v3` *(Phase 6 conditional-pricing & UTC schedule hardened)*  
+**Registry Version:** `2026-12-21-v4` *(Phase 6 per-request long-context & execution-pattern hardened)*  
 **Currency:** USD (`$`) exclusively per 1M tokens  
 **Last Verified:** `2026-12-21`
 

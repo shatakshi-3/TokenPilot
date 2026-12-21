@@ -350,14 +350,15 @@ Because `src/lib/cost-engine/` is pure TypeScript with injected registry data, V
 - **Exact `apiModelId` metadata:** Every `ModelPricingEntry` carries the verified provider API model identifier separately from internal slug `id`.
 - **Real-registry test coverage:** `src/tests/unit/phase6-audit.test.ts` runs all 18 real models × 6 tasks verifying conservation invariants, 0..100% bounds, hand-calculated Anthropic/OpenAI/Groq/Gemini/Mistral/DeepSeek math, snapshot immutability, and malformed-entry safety.
 
-### Conditional Pricing & DeepSeek UTC Schedule Guards (`2026-12-21-v3`)
-- **`recommendationQualified` & `conditionalWarnings[]`:** Every `LineOptimizationResult` reports `recommendationQualified: false` whenever an unmodeled conditional pricing boundary applies — ensuring TokenPilot never produces an unqualified savings recommendation when surcharges apply:
-  - **OpenAI (`>272,000` avg input tokens):** Short-context tiers are excluded from automatic downgrade candidates and flagged with the `2× input/cache, 1.5× output` long-context warning.
-  - **Anthropic Haiku 5.5 (`>100,000` avg input tokens):** Short-context `$0.10/$0.50` tier is excluded from automatic downgrade candidates and flagged with the `$0.50/$2.50` step-up warning.
-  - **Google Gemini (when caching applies):** Explicit context-cache hourly storage (`~$1.00 / 1M tokens / hr`) and the `2027-01-12` `1.25×` write shift mark the line unqualified with an explicit warning.
-  - **Mistral (`mistralRegionalEndpoint !== false`):** Defaults to `'unconfirmed'`, flagging the `+10%` EU/global regional surcharge unless the caller explicitly confirms a standard global endpoint (`false`).
+### Conditional Pricing & DeepSeek UTC Schedule Guards (`2026-12-21-v4`)
+- **Per-Request Long-Context Distribution (`maxInputTokensPerRequest`, `longContextRequestSharePct`):**
+  - Long-context surcharges apply **per request**, never to averages alone.
+  - If `maxInputTokensPerRequest` is omitted on a model with a long-context threshold (OpenAI `272,000`, Haiku 5.5 `100,000`), `recommendationQualified` is **`false`** even when average input tokens are below the threshold.
+  - If `maxInputTokensPerRequest > threshold` (or `avg > threshold`), short-context tiers are **excluded** from automatic downgrade/routing candidates, **and** `applyLongContextPricing()` scales the baseline cost calculation using the published multipliers (OpenAI: `2×` input/cache, `1.5×` output; Haiku 5.5: `5×` input/output = `$0.50/$2.50`). When `longContextRequestSharePct` is provided, only that share gets the multiplier; when omitted, conservative upper-bound multipliers apply to 100% and `recommendationQualified` is `false`.
+- **Google Gemini (when caching applies):** Explicit context-cache hourly storage (`~$1.00 / 1M tokens / hr`) and the `2027-01-12` `1.25×` write shift mark the line unqualified with an explicit warning.
+- **Mistral (`mistralRegionalEndpoint`):** Strictly normalized — only boolean `false` confirms global endpoint. Missing (`undefined`), `null`, `"false"` string, `0`, or any invalid deserialized value remains **`"unconfirmed"`**, keeping `recommendationQualified: false` with the `+10%` surcharge warning.
 - **DeepSeek Peak/Off-Peak UTC Guard (`src/lib/pricing/deepseek-schedule.ts`):**
   - Peak: **Mon–Fri `01:00–04:00 UTC` `[01:00, 04:00)` and `06:00–10:00 UTC` `[06:00, 10:00)`**.
   - Off-Peak: all other UTC times, including Saturdays & Sundays *(Chinese public holidays are not auto-guessed without a verified calendar)*.
-  - Default mode (`"conservative-peak"`) **never silently selects or recommends `deepseek/deepseek-v4-pro-offpeak`**. Off-peak requires either `deepseekScheduleMode: "off-peak"` or an explicit `executionTimestampUtc` resolving to off-peak.
-- **Boundary tests:** `src/tests/unit/phase6-conditional.test.ts` covers exact token boundaries (`272,000`/`272,001`, `100,000`/`100,001`), Gemini storage toggle, Mistral regional confirmation, and second-level DeepSeek UTC transitions.
+  - Off-peak is allowed **only** when `deepseekScheduleMode === "off-peak"` OR (`executionTimestampUtc` is provided **AND** `workloadExecutionPattern === "single-timestamp"` **AND** the timestamp resolves to off-peak). Recurring, mixed, unknown, or unspecified workloads **never** silently receive off-peak pricing from a single timestamp.
+- **Boundary & regression tests:** `src/tests/unit/phase6-conditional.test.ts` covers missing `maxInputTokensPerRequest`, `avg <= threshold < max` (conservative & exact-share blended), Haiku 5× step-up, Zod `max >= avg`, Gemini storage toggle, invalid deserialized Mistral config, second-level DeepSeek UTC transitions, and recurring/mixed/unknown timestamp blocking.

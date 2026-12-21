@@ -10,6 +10,7 @@ import {
 } from "@/lib/cost-engine/decimal";
 import { computeBaselineCost, computeMonthlyTokens } from "@/lib/cost-engine/baseline";
 import {
+  applyLongContextPricing,
   DEFAULT_CACHE_WRITE_FRACTION,
   evaluateBatchSavings,
   evaluateCommittedCapacity,
@@ -180,11 +181,22 @@ function buildCompatibilitySavings(
   };
 }
 
+function normalizeMistralRegionalConfig(
+  value: unknown,
+): boolean | "unconfirmed" {
+  if (value === true) return true;
+  if (value === false) return false;
+  return "unconfirmed";
+}
+
 function collectConditionalWarnings(
   models: ReadonlyArray<ModelPricingEntry>,
   avgInputTokensPerRequest: number,
+  maxInputTokensPerRequest: number | undefined,
+  longContextRequestSharePct: number | undefined,
   cacheAppliedToAnyLeg: boolean,
   allowOffPeakDeepSeek: boolean,
+  executionPatternNote: string | null,
   mistralRegionalEndpoint: boolean | "unconfirmed",
 ): string[] {
   const warnings = new Set<string>();
@@ -193,12 +205,22 @@ function collectConditionalWarnings(
     const cond = model.conditionalPricing;
     if (!cond) continue;
 
-    if (
-      cond.longContextThresholdTokens !== undefined &&
-      avgInputTokensPerRequest > cond.longContextThresholdTokens &&
-      cond.longContextNote
-    ) {
-      warnings.add(`${model.modelName}: ${cond.longContextNote}`);
+    const threshold = cond.longContextThresholdTokens;
+    if (threshold !== undefined && cond.longContextNote) {
+      if (maxInputTokensPerRequest === undefined && avgInputTokensPerRequest <= threshold) {
+        warnings.add(
+          `${model.modelName}: Per-request maximum input tokens not provided — average below ${threshold.toLocaleString("en-US")} tokens does not prove every request qualifies for short-context pricing.`,
+        );
+      } else if (
+        avgInputTokensPerRequest > threshold ||
+        (maxInputTokensPerRequest !== undefined && maxInputTokensPerRequest > threshold)
+      ) {
+        const shareMsg =
+          longContextRequestSharePct !== undefined
+            ? `Applied long-context multiplier to ${longContextRequestSharePct}% of requests.`
+            : "No request-level long-context share provided; applied conservative upper-bound long-context multipliers.";
+        warnings.add(`${model.modelName}: ${cond.longContextNote} ${shareMsg}`);
+      }
     }
 
     if (cacheAppliedToAnyLeg && cond.cacheStorageFeeHourlyNote) {
@@ -215,7 +237,8 @@ function collectConditionalWarnings(
 
     if (cond.requiresOffPeakSchedule && !allowOffPeakDeepSeek) {
       warnings.add(
-        `${model.modelName}: Off-peak pricing requires Mon–Fri outside 01:00–04:00 & 06:00–10:00 UTC (or weekends/Chinese public holidays). Confirm execution schedule before relying on off-peak rates.`,
+        executionPatternNote ??
+          `${model.modelName}: Off-peak pricing requires explicit off-peak schedule confirmation or a single-timestamp execution outside Mon–Fri 01:00–04:00 & 06:00–10:00 UTC.`,
       );
     }
   }
@@ -276,14 +299,26 @@ export function calculateWorkloadLine(
     );
   }
 
-  // DeepSeek off-peak requires EXPLICIT opt-in or a UTC timestamp resolving to off-peak
-  const allowOffPeakDeepSeek =
-    options.executionTimestampUtc !== undefined
-      ? getDeepSeekPricingWindow(options.executionTimestampUtc) === "off-peak"
-      : options.deepseekScheduleMode === "off-peak";
+  // DeepSeek off-peak requires EXPLICIT opt-in OR a single-timestamp execution resolving to off-peak.
+  // Recurring, mixed, or unknown workloads NEVER silently receive off-peak pricing from one timestamp.
+  let allowOffPeakDeepSeek = false;
+  let executionPatternNote: string | null = null;
+  if (options.deepseekScheduleMode === "off-peak") {
+    allowOffPeakDeepSeek = true;
+  } else if (options.executionTimestampUtc !== undefined) {
+    if (options.workloadExecutionPattern === "single-timestamp") {
+      allowOffPeakDeepSeek =
+        getDeepSeekPricingWindow(options.executionTimestampUtc) === "off-peak";
+    } else {
+      executionPatternNote =
+        "A single UTC timestamp cannot represent a recurring, mixed, or unknown workload schedule; conservative peak pricing is enforced.";
+    }
+  }
 
-  const mistralRegionalEndpoint =
-    options.mistralRegionalEndpoint ?? "unconfirmed";
+  // Missing or invalid/deserialized regional config strictly stays "unconfirmed"
+  const mistralRegionalEndpoint = normalizeMistralRegionalConfig(
+    options.mistralRegionalEndpoint,
+  );
 
   const volumes = computeMonthlyTokens(
     workload.monthlyRequests,
@@ -347,7 +382,35 @@ export function calculateWorkloadLine(
     };
   }
 
-  const baseModel = resolved.entry;
+  // Validate optional longContextRequestSharePct
+  if (
+    workload.longContextRequestSharePct !== undefined &&
+    (!Number.isFinite(workload.longContextRequestSharePct) ||
+      workload.longContextRequestSharePct < 0 ||
+      workload.longContextRequestSharePct > 100)
+  ) {
+    throw new RangeError(
+      `Invalid longContextRequestSharePct: ${workload.longContextRequestSharePct}. Must be finite and within [0, 100].`,
+    );
+  }
+
+  // Apply per-request long-context multipliers when registry baseline exceeds threshold
+  // (never silently apply short-context prices to requests exceeding threshold!)
+  const longContextResult =
+    resolved.source === "registry"
+      ? applyLongContextPricing(
+          resolved.entry,
+          workload.avgInputTokensPerRequest,
+          workload.maxInputTokensPerRequest,
+          workload.longContextRequestSharePct,
+        )
+      : {
+          effective: resolved.entry,
+          longContextApplied: false,
+          distributionUnknown: false,
+        };
+
+  const baseModel = longContextResult.effective;
   const baseline = computeBaselineCost(
     volumes,
     baseModel.inputPricePer1M,
@@ -356,7 +419,7 @@ export function calculateWorkloadLine(
   const baseCost = baseline.totalCost;
 
   // Eligible alternative models for downgrade & top-3 table
-  // Respects DeepSeek off-peak gate and short-context thresholds!
+  // Respects DeepSeek off-peak gate and per-request max input thresholds!
   const candidates = getEligibleCandidates(
     registry,
     workload.taskCategory,
@@ -365,6 +428,7 @@ export function calculateWorkloadLine(
     {
       allowOffPeakDeepSeek,
       avgInputTokensPerRequest: workload.avgInputTokensPerRequest,
+      maxInputTokensPerRequest: workload.maxInputTokensPerRequest,
     },
   );
 
@@ -568,8 +632,11 @@ export function calculateWorkloadLine(
   const conditionalWarnings = collectConditionalWarnings(
     modelsInUse,
     workload.avgInputTokensPerRequest,
+    workload.maxInputTokensPerRequest,
+    workload.longContextRequestSharePct,
     cacheStepSavings.greaterThan(0),
     allowOffPeakDeepSeek,
+    executionPatternNote,
     mistralRegionalEndpoint,
   );
   for (const warning of conditionalWarnings) {

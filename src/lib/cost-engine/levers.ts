@@ -31,8 +31,85 @@ export interface EligibleCandidate {
 export interface CandidateFilterOptions {
   /** Only true when caller explicitly confirms off-peak UTC execution for DeepSeek */
   allowOffPeakDeepSeek?: boolean;
-  /** Exclude short-context-only pricing tiers when avgInputTokensPerRequest exceeds threshold */
+  /** Per-request max input tokens when explicitly provided */
+  maxInputTokensPerRequest?: number;
+  /** Average input tokens per request */
   avgInputTokensPerRequest?: number;
+}
+
+export function applyLongContextPricing(
+  entry: ModelPricingEntry & { inputPricePer1M: string; outputPricePer1M: string },
+  avgInputTokensPerRequest: number,
+  maxInputTokensPerRequest?: number,
+  longContextRequestSharePct?: number,
+): {
+  effective: ModelPricingEntry & { inputPricePer1M: string; outputPricePer1M: string };
+  longContextApplied: boolean;
+  distributionUnknown: boolean;
+} {
+  const cond = entry.conditionalPricing;
+  const threshold = cond?.longContextThresholdTokens;
+  if (threshold === undefined) {
+    return { effective: entry, longContextApplied: false, distributionUnknown: false };
+  }
+
+  // Average below threshold does NOT prove every request is short-context
+  if (maxInputTokensPerRequest === undefined && avgInputTokensPerRequest <= threshold) {
+    return { effective: entry, longContextApplied: false, distributionUnknown: true };
+  }
+
+  const exceedsThreshold =
+    avgInputTokensPerRequest > threshold ||
+    (maxInputTokensPerRequest !== undefined && maxInputTokensPerRequest > threshold);
+
+  if (!exceedsThreshold) {
+    return { effective: entry, longContextApplied: false, distributionUnknown: false };
+  }
+
+  const inMult = toDecimal(cond?.longContextInputMultiplier ?? "1");
+  const outMult = toDecimal(cond?.longContextOutputMultiplier ?? "1");
+
+  // If no share is supplied, apply conservative upper-bound long-context multiplier to 100%
+  const shareFraction =
+    longContextRequestSharePct !== undefined &&
+    Number.isFinite(longContextRequestSharePct)
+      ? toDecimal(Math.min(100, Math.max(0, longContextRequestSharePct))).dividedBy(
+          ONE_HUNDRED,
+        )
+      : ONE;
+
+  const effectiveInFactor = ONE.minus(shareFraction).plus(shareFraction.times(inMult));
+  const effectiveOutFactor = ONE.minus(shareFraction).plus(shareFraction.times(outMult));
+
+  const scaledCaching = entry.promptCaching
+    ? {
+        ...entry.promptCaching,
+        writePricePer1M:
+          entry.promptCaching.writePricePer1M !== null
+            ? toDecimal(entry.promptCaching.writePricePer1M)
+                .times(effectiveInFactor)
+                .toString()
+            : null,
+        readPricePer1M: toDecimal(entry.promptCaching.readPricePer1M)
+          .times(effectiveInFactor)
+          .toString(),
+      }
+    : null;
+
+  return {
+    effective: {
+      ...entry,
+      inputPricePer1M: toDecimal(entry.inputPricePer1M)
+        .times(effectiveInFactor)
+        .toString(),
+      outputPricePer1M: toDecimal(entry.outputPricePer1M)
+        .times(effectiveOutFactor)
+        .toString(),
+      promptCaching: scaledCaching,
+    },
+    longContextApplied: true,
+    distributionUnknown: longContextRequestSharePct === undefined,
+  };
 }
 
 export function getEligibleCandidates(
@@ -44,6 +121,7 @@ export function getEligibleCandidates(
 ): EligibleCandidate[] {
   const allowOffPeak = filter.allowOffPeakDeepSeek === true;
   const avgInput = filter.avgInputTokensPerRequest ?? 0;
+  const maxInput = filter.maxInputTokensPerRequest;
   const eligible: EligibleCandidate[] = [];
 
   for (const entry of registry) {
@@ -55,10 +133,11 @@ export function getEligibleCandidates(
       continue;
     }
 
-    // Never recommend a short-context-priced tier for workloads exceeding its threshold
+    // Never recommend a short-context-priced tier when any request exceeds its threshold
     const longCtxThreshold = entry.conditionalPricing?.longContextThresholdTokens;
-    if (longCtxThreshold !== undefined && avgInput > longCtxThreshold) {
-      continue;
+    if (longCtxThreshold !== undefined) {
+      if (avgInput > longCtxThreshold) continue;
+      if (maxInput !== undefined && maxInput > longCtxThreshold) continue;
     }
 
     const cost = computeBaselineCost(

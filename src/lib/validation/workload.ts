@@ -85,6 +85,21 @@ export const workloadLineSchema = z
         MAX_TOKENS_PER_REQUEST,
         `Output tokens cannot exceed ${MAX_TOKENS_PER_REQUEST.toLocaleString()}.`,
       ),
+    maxInputTokensPerRequest: z.coerce
+      .number()
+      .int("Max input tokens must be a whole number.")
+      .min(0, "Max input tokens cannot be negative.")
+      .max(
+        MAX_TOKENS_PER_REQUEST,
+        `Max input tokens cannot exceed ${MAX_TOKENS_PER_REQUEST.toLocaleString()}.`,
+      )
+      .optional(),
+    longContextRequestSharePct: z.coerce
+      .number()
+      .finite("Enter a valid percentage.")
+      .min(0, "Percentage must be between 0 and 100.")
+      .max(100, "Percentage must be between 0 and 100.")
+      .optional(),
     taskCategory: taskCategorySchema,
     qualityRequirement: qualityRequirementSchema,
     repeatedPrefixPercentage: z.coerce
@@ -122,6 +137,16 @@ export const workloadLineSchema = z
         path: ["customInputPricePer1M"],
         message:
           "Custom models require explicit input and output USD prices (never assumed to be $0).",
+      });
+    }
+    if (
+      data.maxInputTokensPerRequest !== undefined &&
+      data.maxInputTokensPerRequest < data.avgInputTokensPerRequest
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["maxInputTokensPerRequest"],
+        message: "Max input tokens per request cannot be less than average input tokens.",
       });
     }
   });

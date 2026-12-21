@@ -21,7 +21,7 @@ const ALL_TASKS: TaskCategory[] = [
  * explicitly confirm stacking (Anthropic). Otherwise it is `false` or
  * `'unverified'`, causing the cost engine to claim $0 stacked savings.
  */
-export const PRICING_REGISTRY_VERSION = "2026-12-21-v3";
+export const PRICING_REGISTRY_VERSION = "2026-12-21-v4";
 export const PRICING_LAST_VERIFIED_DATE = "2026-12-21";
 
 export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
@@ -69,8 +69,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     conditionalPricing: {
       longContextThresholdTokens: 272000,
+      longContextInputMultiplier: "2",
+      longContextOutputMultiplier: "1.5",
       longContextNote:
-        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output). Standard short-context rates cannot produce an unqualified recommendation here.",
+        "Above 272,000 input tokens per request, OpenAI long-context pricing applies (2x input/cache, 1.5x output). Average tokens below 272K do not prove short-context eligibility.",
     },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
@@ -117,8 +119,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     conditionalPricing: {
       longContextThresholdTokens: 272000,
+      longContextInputMultiplier: "2",
+      longContextOutputMultiplier: "1.5",
       longContextNote:
-        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output).",
+        "Above 272,000 input tokens per request, OpenAI long-context pricing applies (2x input/cache, 1.5x output). Average tokens below 272K do not prove short-context eligibility.",
     },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
@@ -164,8 +168,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     conditionalPricing: {
       longContextThresholdTokens: 272000,
+      longContextInputMultiplier: "2",
+      longContextOutputMultiplier: "1.5",
       longContextNote:
-        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output).",
+        "Above 272,000 input tokens per request, OpenAI long-context pricing applies (2x input/cache, 1.5x output). Average tokens below 272K do not prove short-context eligibility.",
     },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
@@ -302,8 +308,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     conditionalPricing: {
       longContextThresholdTokens: 100000,
+      longContextInputMultiplier: "5",
+      longContextOutputMultiplier: "5",
       longContextNote:
-        "Above 100,000 input tokens, Claude Haiku 5.5 moves from $0.10/$0.50 to $0.50/$2.50 per 1M tokens. Short-context rate cannot produce an unqualified recommendation here.",
+        "Above 100,000 input tokens per request, Claude Haiku 5.5 moves from $0.10/$0.50 to $0.50/$2.50 per 1M tokens (5x). Average tokens below 100K do not prove short-context eligibility.",
     },
     pricingSourceUrl: "https://docs.anthropic.com/en/docs/about-claude/pricing",
     verifiedAt: "2026-12-21",

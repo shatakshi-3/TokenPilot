@@ -61,6 +61,10 @@ export interface BatchPricing {
 export interface ConditionalPricingMetadata {
   /** Input tokens per request above which long-context pricing surcharges apply */
   longContextThresholdTokens?: number;
+  /** Published multiplier applied to input (and cache) rates above threshold (e.g. "2" or "5") */
+  longContextInputMultiplier?: string;
+  /** Published multiplier applied to output rates above threshold (e.g. "1.5" or "5") */
+  longContextOutputMultiplier?: string;
   longContextNote?: string;
   /** Explicit context-cache hourly storage fee caveat (not modeled per-request) */
   cacheStorageFeeHourlyNote?: string;
