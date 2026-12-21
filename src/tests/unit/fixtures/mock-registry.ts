@@ -17,6 +17,7 @@ const ALL_TASKS: TaskCategory[] = [
 export const TEST_ONLY_FIXTURE_REGISTRY: ReadonlyArray<ModelPricingEntry> = [
   {
     id: "test/frontier-stackable",
+    apiModelId: "test-frontier-stackable",
     provider: "openai",
     providerLabel: "Test OpenAI",
     modelName: "Frontier Stackable",
@@ -58,6 +59,7 @@ export const TEST_ONLY_FIXTURE_REGISTRY: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "test/mid-stackable",
+    apiModelId: "test-mid-stackable",
     provider: "anthropic",
     providerLabel: "Test Anthropic",
     modelName: "Mid Stackable",
@@ -99,6 +101,7 @@ export const TEST_ONLY_FIXTURE_REGISTRY: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "test/small-unverified-stack",
+    apiModelId: "test-small-unverified-stack",
     provider: "google",
     providerLabel: "Test Google",
     modelName: "Small Unverified Stack",
@@ -140,6 +143,7 @@ export const TEST_ONLY_FIXTURE_REGISTRY: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "test/no-stack-model",
+    apiModelId: "test-no-stack-model",
     provider: "mistral",
     providerLabel: "Test Mistral",
     modelName: "No-Stack Model",
@@ -181,6 +185,7 @@ export const TEST_ONLY_FIXTURE_REGISTRY: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "test/unavailable-model",
+    apiModelId: "test-unavailable-model",
     provider: "deepseek",
     providerLabel: "Test DeepSeek",
     modelName: "Unavailable Pricing Model",

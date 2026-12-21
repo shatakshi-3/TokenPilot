@@ -40,3 +40,14 @@
   - `rm -rf .next && npm run build`: **PASS** (`Compiled successfully in 1997ms`, `9/9` static routes + dynamic `/api/health` and `/api/intake`)
 - **Disabled on Hobby:** `ENABLE_AI_INTAKE=false`, `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`.
 - **Not Started (By Scope):** Full Recharts Dashboard (Phase 7), Live Supabase Integration & OG Images (Phase 8/9), Entrepreneurial Docs (`GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`), Final QA/Playwright (Phase 11).
+
+### Phase 6 — Deep Cost Engine Verification & Pricing Integrity Audit (`2026-12-21`)
+- **Audit Scope:** Audited all 18 real registry entries in `src/lib/pricing/catalog.ts`, `MODEL_TIERS.md`, and all modules under `src/lib/cost-engine/` (no Phase 7 UI started).
+- **Discrepancies Found & Fixed:**
+  1. Added exact `apiModelId` field across all 18 entries (`claude-opus-5-5`, `mistral-large-4-0`, `ministral-3b-2512`, `openai/gpt-oss-120b`, etc.).
+  2. Added OpenAI 30-min cache-write prices (`$10.00`, `$2.50`, `$0.125` per 1M — previously `null`, which understated cache write overhead).
+  3. Corrected OpenAI >272K long-context rule (`2×` input/cache, `1.5×` output).
+  4. Corrected Anthropic Opus 5.5 & Sonnet 5.5 context windows (`200K` → `1M`).
+  5. Added Gemini hourly cache-storage caveat (`~$1.00/1M/hr`) and `2027-01-12` `1.25×` write shift; added Mistral `+10%` regional caveat; bumped registry to `2026-12-21-v2`.
+  6. Hardened `hasUsablePricing()` regex validation, added explicit `RangeError` validation on `EngineOptions` (`routingSplitOverrides`, `cacheWriteFraction`, `committedDiscountPct`), and honored explicit user-supplied custom USD overrides (flagged `user_provided`).
+- **Tests Added:** `src/tests/unit/phase6-audit.test.ts` (9 real-registry integration, compatibility, hand-calc, malformed-record, and snapshot-immutability tests). Total: `5` files, `36/36` tests.

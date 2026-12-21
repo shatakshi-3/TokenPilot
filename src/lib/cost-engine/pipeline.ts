@@ -38,26 +38,30 @@ function buildEffectiveBaselineModel(
   entry: (ModelPricingEntry & { inputPricePer1M: string; outputPricePer1M: string }) | null;
   source: "registry" | "user_provided" | "unavailable";
 } {
-  if (hasUsablePricing(registryEntry)) {
-    return { entry: registryEntry, source: "registry" };
-  }
-
-  if (
+  const hasUserOverride =
     workload.customInputPricePer1M !== undefined &&
-    workload.customOutputPricePer1M !== undefined
-  ) {
+    workload.customOutputPricePer1M !== undefined;
+
+  if (hasUserOverride) {
+    if (
+      !/^\d+(\.\d+)?$/.test(workload.customInputPricePer1M!) ||
+      !/^\d+(\.\d+)?$/.test(workload.customOutputPricePer1M!)
+    ) {
+      return { entry: null, source: "unavailable" };
+    }
     const customEntry: ModelPricingEntry & {
       inputPricePer1M: string;
       outputPricePer1M: string;
     } = {
-      id: `${workload.provider}/${workload.model}`,
+      id: registryEntry?.id ?? `${workload.provider}/${workload.model}`,
+      apiModelId: registryEntry?.apiModelId ?? workload.model,
       provider: workload.provider,
       providerLabel: registryEntry?.providerLabel ?? workload.provider,
       modelName: registryEntry?.modelName ?? workload.model,
       tier: registryEntry?.tier ?? "mid",
       currency: "USD",
-      inputPricePer1M: workload.customInputPricePer1M,
-      outputPricePer1M: workload.customOutputPricePer1M,
+      inputPricePer1M: workload.customInputPricePer1M!,
+      outputPricePer1M: workload.customOutputPricePer1M!,
       contextWindowTokens: registryEntry?.contextWindowTokens ?? null,
       latencyCategory: registryEntry?.latencyCategory ?? "unknown",
       promptCaching: null,
@@ -70,6 +74,10 @@ function buildEffectiveBaselineModel(
       notes: "User-supplied custom USD pricing (unverified).",
     };
     return { entry: customEntry, source: "user_provided" };
+  }
+
+  if (hasUsablePricing(registryEntry)) {
+    return { entry: registryEntry, source: "registry" };
   }
 
   return { entry: null, source: "unavailable" };
@@ -204,7 +212,25 @@ export function calculateWorkloadLine(
 ): LineOptimizationResult {
   const cacheWriteFraction =
     options.cacheWriteFraction ?? DEFAULT_CACHE_WRITE_FRACTION;
+  if (
+    !Number.isFinite(cacheWriteFraction) ||
+    cacheWriteFraction < 0 ||
+    cacheWriteFraction > 1
+  ) {
+    throw new RangeError(
+      `Invalid cacheWriteFraction: ${cacheWriteFraction}. Must be finite and within [0, 1].`,
+    );
+  }
   const committedDiscountPct = options.committedDiscountPct ?? 20;
+  if (
+    !Number.isFinite(committedDiscountPct) ||
+    committedDiscountPct < 0 ||
+    committedDiscountPct > 90
+  ) {
+    throw new RangeError(
+      `Invalid committedDiscountPct: ${committedDiscountPct}. Must be finite and within [0, 90].`,
+    );
+  }
 
   const volumes = computeMonthlyTokens(
     workload.monthlyRequests,

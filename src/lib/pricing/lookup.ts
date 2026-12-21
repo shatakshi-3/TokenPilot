@@ -43,9 +43,11 @@ export function isModelQualityEligible(
   return true;
 }
 
+const NON_NEGATIVE_DECIMAL_PATTERN = /^\d+(\.\d+)?$/;
+
 /**
- * Returns true strictly when a model entry has usable USD input/output pricing.
- * Unavailable entries are never treated as $0.
+ * Returns true strictly when a model entry has usable, valid non-negative USD
+ * input/output pricing strings. Unavailable or malformed entries are never treated as $0.
  */
 export function hasUsablePricing(entry: ModelPricingEntry | null): entry is ModelPricingEntry & {
   inputPricePer1M: string;
@@ -55,6 +57,8 @@ export function hasUsablePricing(entry: ModelPricingEntry | null): entry is Mode
     entry &&
       entry.dataStatus !== "unavailable" &&
       entry.inputPricePer1M !== null &&
-      entry.outputPricePer1M !== null,
+      entry.outputPricePer1M !== null &&
+      NON_NEGATIVE_DECIMAL_PATTERN.test(entry.inputPricePer1M) &&
+      NON_NEGATIVE_DECIMAL_PATTERN.test(entry.outputPricePer1M),
   );
 }

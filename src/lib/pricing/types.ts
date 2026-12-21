@@ -60,6 +60,8 @@ export interface BatchPricing {
 
 export interface ModelPricingEntry {
   id: string;
+  /** Exact provider API model identifier (e.g., "claude-opus-5-5", "mistral-large-4-0") */
+  apiModelId: string;
   provider: ProviderId;
   providerLabel: string;
   modelName: string;

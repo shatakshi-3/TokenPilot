@@ -266,7 +266,13 @@ export function getEffectiveRoutingEasySplit(
   overrides?: Partial<Record<TaskCategory, number>>,
 ): number {
   if (overrides && overrides[task] !== undefined) {
-    return Math.min(1, Math.max(0, overrides[task]!));
+    const val = overrides[task]!;
+    if (!Number.isFinite(val) || val < 0 || val > 1) {
+      throw new RangeError(
+        `Invalid routing split override for "${task}": ${val}. Must be finite and within [0, 1].`,
+      );
+    }
+    return val;
   }
   if (qualityRequirement === "must stay frontier") {
     return 0;

@@ -21,7 +21,7 @@ const ALL_TASKS: TaskCategory[] = [
  * explicitly confirm stacking (Anthropic). Otherwise it is `false` or
  * `'unverified'`, causing the cost engine to claim $0 stacked savings.
  */
-export const PRICING_REGISTRY_VERSION = "2026-12-21-v1";
+export const PRICING_REGISTRY_VERSION = "2026-12-21-v2";
 export const PRICING_LAST_VERIFIED_DATE = "2026-12-21";
 
 export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
@@ -30,6 +30,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "openai/gpt-6.2-astra",
+    apiModelId: "gpt-6.2-astra",
     provider: "openai",
     providerLabel: "OpenAI",
     modelName: "GPT-6.2 Astra",
@@ -41,10 +42,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     latencyCategory: "medium",
     promptCaching: {
       supported: true,
-      writePricePer1M: null,
+      writePricePer1M: "10.00",
       readPricePer1M: "0.40",
       minCacheableTokens: 1024,
-      note: "Short-context rate (<=272K). Retention write fees vary by 30m/12h TTL.",
+      note: "Short-context <=272K. 30-min cache write is $10.00/1M (12-hr TTL write is $20.00/1M).",
       sourceUrl: "https://openai.com/api/pricing/",
       verifiedAt: "2026-12-21",
     },
@@ -68,10 +69,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
-    notes: "Short-context <=272K rate; requests >272K generally double.",
+    notes: "Short-context <=272K rate. Above 272K: input/cache double (2x), output 1.5x. Fast mode: 2x.",
   },
   {
     id: "openai/gpt-6.2-sol",
+    apiModelId: "gpt-6.2-sol",
     provider: "openai",
     providerLabel: "OpenAI",
     modelName: "GPT-6.2 Sol",
@@ -83,10 +85,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     latencyCategory: "medium",
     promptCaching: {
       supported: true,
-      writePricePer1M: null,
+      writePricePer1M: "2.50",
       readPricePer1M: "0.10",
       minCacheableTokens: 1024,
-      note: "Short-context rate (<=272K).",
+      note: "Short-context <=272K. 30-min cache write is $2.50/1M (12-hr TTL write is $5.00/1M).",
       sourceUrl: "https://openai.com/api/pricing/",
       verifiedAt: "2026-12-21",
     },
@@ -113,6 +115,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "openai/gpt-6-luna",
+    apiModelId: "gpt-6-luna",
     provider: "openai",
     providerLabel: "OpenAI",
     modelName: "GPT-6 Luna",
@@ -124,10 +127,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     latencyCategory: "fast",
     promptCaching: {
       supported: true,
-      writePricePer1M: null,
+      writePricePer1M: "0.125",
       readPricePer1M: "0.01",
       minCacheableTokens: 1024,
-      note: "Short-context rate (<=272K).",
+      note: "Short-context <=272K. 30-min cache write is $0.125/1M (12-hr TTL write is $0.25/1M).",
       sourceUrl: "https://openai.com/api/pricing/",
       verifiedAt: "2026-12-21",
     },
@@ -158,6 +161,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "anthropic/claude-opus-5.5",
+    apiModelId: "claude-opus-5-5",
     provider: "anthropic",
     providerLabel: "Anthropic",
     modelName: "Claude Opus 5.5",
@@ -165,7 +169,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     currency: "USD",
     inputPricePer1M: "4.00",
     outputPricePer1M: "20.00",
-    contextWindowTokens: 200000,
+    contextWindowTokens: 1000000,
     latencyCategory: "medium",
     promptCaching: {
       supported: true,
@@ -200,6 +204,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "anthropic/claude-sonnet-5.5",
+    apiModelId: "claude-sonnet-5-5",
     provider: "anthropic",
     providerLabel: "Anthropic",
     modelName: "Claude Sonnet 5.5",
@@ -207,7 +212,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     currency: "USD",
     inputPricePer1M: "2.00",
     outputPricePer1M: "10.00",
-    contextWindowTokens: 200000,
+    contextWindowTokens: 1000000,
     latencyCategory: "medium",
     promptCaching: {
       supported: true,
@@ -242,6 +247,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "anthropic/claude-haiku-5.5",
+    apiModelId: "claude-haiku-5-5",
     provider: "anthropic",
     providerLabel: "Anthropic",
     modelName: "Claude Haiku 5.5 (<=100K)",
@@ -288,6 +294,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "google/gemini-4-carbon",
+    apiModelId: "gemini-4-carbon",
     provider: "google",
     providerLabel: "Google (Gemini)",
     modelName: "Gemini 4 Carbon",
@@ -302,7 +309,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       writePricePer1M: null,
       readPricePer1M: "0.20",
       minCacheableTokens: 4096,
-      note: "~95% read discount. Explicit context cache hourly storage fees not modeled.",
+      note: "~95% read discount. Explicit context cache storage ~$1.00/1M tokens/hr not modeled. Write shifts to 1.25x on 2027-01-12.",
       sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
       verifiedAt: "2026-12-21",
     },
@@ -329,6 +336,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "google/gemini-4-hydrogen",
+    apiModelId: "gemini-4-hydrogen",
     provider: "google",
     providerLabel: "Google (Gemini)",
     modelName: "Gemini 4 Hydrogen",
@@ -343,7 +351,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       writePricePer1M: null,
       readPricePer1M: "0.075",
       minCacheableTokens: 4096,
-      note: "~95% read discount. Explicit cache storage fees not modeled.",
+      note: "~95% read discount. Explicit cache storage ~$1.00/1M tokens/hr not modeled. Write shifts to 1.25x on 2027-01-12.",
       sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
       verifiedAt: "2026-12-21",
     },
@@ -370,6 +378,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "google/gemini-3.5-flash-lite",
+    apiModelId: "gemini-3.5-flash-lite",
     provider: "google",
     providerLabel: "Google (Gemini)",
     modelName: "Gemini 3.5 Flash-Lite",
@@ -384,7 +393,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       writePricePer1M: null,
       readPricePer1M: "0.03",
       minCacheableTokens: 4096,
-      note: "Conservative 90% read discount (~0.1x input). Explicit cache storage fees not modeled.",
+      note: "Conservative 90% read discount (~0.1x input). Explicit cache storage ~$1.00/1M tokens/hr not modeled.",
       sourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
       verifiedAt: "2026-12-21",
     },
@@ -415,6 +424,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "mistral/mistral-large-4",
+    apiModelId: "mistral-large-4-0",
     provider: "mistral",
     providerLabel: "Mistral",
     modelName: "Mistral Large 4",
@@ -453,9 +463,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
     dataStatus: "verified",
     pricingSourceUrl: "https://mistral.ai/pricing/",
     verifiedAt: "2026-12-21",
+    notes: "90% discount on cached input; regional EU/global endpoints add +10%.",
   },
   {
     id: "mistral/mistral-small-4",
+    apiModelId: "mistral-small-4-0-26-03",
     provider: "mistral",
     providerLabel: "Mistral",
     modelName: "Mistral Small 4",
@@ -489,6 +501,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "mistral/ministral-3-3b",
+    apiModelId: "ministral-3b-2512",
     provider: "mistral",
     providerLabel: "Mistral",
     modelName: "Ministral 3 3B",
@@ -526,6 +539,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "deepseek/deepseek-v4-pro-peak",
+    apiModelId: "deepseek-v4-pro",
     provider: "deepseek",
     providerLabel: "DeepSeek",
     modelName: "DeepSeek V4 Pro (Peak)",
@@ -560,6 +574,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "deepseek/deepseek-v4-pro-offpeak",
+    apiModelId: "deepseek-v4-pro",
     provider: "deepseek",
     providerLabel: "DeepSeek",
     modelName: "DeepSeek V4 Pro (Off-Peak)",
@@ -595,6 +610,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "deepseek/deepseek-flash",
+    apiModelId: "deepseek-flash",
     provider: "deepseek",
     providerLabel: "DeepSeek",
     modelName: "DeepSeek V4.1 Flash (Peak)",
@@ -633,6 +649,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   // ---------------------------------------------------------------------------
   {
     id: "groq/qwen3.8-27b",
+    apiModelId: "qwen/qwen3.8-27b",
     provider: "groq",
     providerLabel: "Groq (Hosted Open-Weight)",
     modelName: "Qwen 3.8 27B (Preview)",
@@ -667,6 +684,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "groq/gpt-oss-120b",
+    apiModelId: "openai/gpt-oss-120b",
     provider: "groq",
     providerLabel: "Groq (Hosted Open-Weight)",
     modelName: "GPT-OSS 120B",
@@ -709,6 +727,7 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
   },
   {
     id: "groq/gpt-oss-20b",
+    apiModelId: "openai/gpt-oss-20b",
     provider: "groq",
     providerLabel: "Groq (Hosted Open-Weight)",
     modelName: "GPT-OSS 20B",

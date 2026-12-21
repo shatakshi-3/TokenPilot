@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-21 (Phase 5 — Official USD Model Pricing Registry Complete)
+**Last Updated:** 2026-12-21 (Phase 6 — Deep Cost Engine & Pricing Integrity Audit Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -51,7 +51,8 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 ## 7. Current Phase 3 Technical Notes
 - **Dependency Advisory Resolved:** `zod` upgraded to `4.6.7` addressing `GHSA-mrhx-c7xc-m3w5`. Full `npm audit` reports **`0 vulnerabilities`**.
 - **ESLint 9 Deprecation Notice:** `eslint@9.39.5` remains pinned for `eslint-config-next` compatibility; revisit during Phase 10 maintenance review.
-- **Verified Model Pricing Registry Nuances (`2026-12-21-v1`):** All 18 models across 6 providers in `src/lib/pricing/catalog.ts` trace to official URLs in `PRICING_SOURCES.md`, checked `2026-12-21`. Remaining real-world billing nuances not modeled dynamically include: OpenAI >272K long-context doubling & Fast mode, Anthropic Haiku 5.5 >100K step-up & 1-hour cache write TTL, Google explicit context-cache hourly storage fees, DeepSeek dynamic peak/off-peak UTC routing (modeled as explicit catalog entries), and Groq enterprise-only Llama tiers. Stacking prompt caching + batch is `true` only for Anthropic (`false` for Groq, `'unverified'` for OpenAI/Google/Mistral → `$0` claimed stacked savings).
+- **Verified Model Pricing Registry Nuances (`2026-12-21-v2`):** All 18 models across 6 providers in `src/lib/pricing/catalog.ts` trace to official URLs in `PRICING_SOURCES.md`, checked `2026-12-21`. Remaining real-world billing nuances not dynamically modeled by the per-request schema include: OpenAI >272K long-context (`2×` input/cache, `1.5×` output) & Fast mode (`2×`), OpenAI 12-hr TTL cache writes, Anthropic Haiku 5.5 >100K step-up & 1-hr TTL writes, Google explicit context-cache hourly storage (`~$1.00/1M tokens/hr`) & upcoming `2027-01-12` `1.25×` cache-write change, Mistral regional EU/global `+10%`, DeepSeek UTC peak/off-peak auto-switching (modeled as distinct catalog entries), and Groq enterprise-only Llama tiers. Stacking prompt caching + batch is `true` only for Anthropic (engine conservatively discounts uncached input + output only), `false` for Groq, and `'unverified'` for OpenAI/Google/Mistral (`$0` claimed stacked savings).
+- **Provisional Quality Tiers:** `MODEL_TIERS.md` placements are evidence-informed eligibility filters combining official docs with Arena AI leaderboard context — **not** guaranteed prompt-level equivalence or numeric benchmark claims.
 - **Git Repository Initialized:** Root commit `a3e8559` pushed to `https://github.com/shatakshi-3/TokenPilot.git` (now spanning 2 distinct calendar days: `2026-12-19` and `2026-12-21`; 3+ more distinct calendar days needed for the PDF's `≥5` rule).
 - **Live Ollama Inference Untested Locally:** Because `ollama` is not installed on this machine, `POST /api/intake` has been verified via mocked `fetch` tests and unit/handler tests (`23/23` passing), not against a live local Ollama binary.
 - **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math, Zod validation, and intake security/validation (`23/23` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.

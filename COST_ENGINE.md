@@ -339,3 +339,13 @@ Because `src/lib/cost-engine/` is pure TypeScript with injected registry data, V
 | 10 | Threshold classification | `$1,000.01` → `high`; `$49.99` → `low`; `$50.00` → `standard` |
 | 11 | Annualization & rounding | `annualSavings === monthlySavings * 12` before display formatting |
 | 12 | Cache + batch compatibility gate | When `stackableWithPromptCaching` is `false` or `'unverified'`, claimed stacked savings = `$0` and engine picks the strictly cheaper single lever |
+
+---
+
+## 7. Phase 6 Verification & Hardening Updates (`2026-12-21`)
+- **Explicit `EngineOptions` validation:** Invalid or non-finite `cacheWriteFraction` (outside `[0, 1]`), `committedDiscountPct` (outside `[0, 90]`), or `routingSplitOverrides` (outside `[0, 1]`) now throw descriptive `RangeError`s rather than silently clamping.
+- **Malformed registry protection:** `hasUsablePricing()` validates non-negative finite decimal strings (`/^\d+(\.\d+)?$/`) so corrupt/negative registry records fail safely to `pricing_unavailable` (never `$0`).
+- **User-supplied custom price overrides:** Explicit custom input/output USD rates now override registry defaults (flagged `pricingSource: 'user_provided'` and `hasUnverifiedModels: true`) to support negotiated enterprise pricing baselines.
+- **Conservative Anthropic batch+cache stacking note:** Although official Anthropic docs discount both uncached and cached tokens by 50% on Batch, TokenPilot intentionally applies the batch discount **only** to uncached input + output tokens so combined savings are never overstated.
+- **Exact `apiModelId` metadata:** Every `ModelPricingEntry` carries the verified provider API model identifier separately from internal slug `id`.
+- **Real-registry test coverage:** `src/tests/unit/phase6-audit.test.ts` runs all 18 real models × 6 tasks verifying conservation invariants, 0..100% bounds, hand-calculated Anthropic/OpenAI/Groq/Gemini/Mistral/DeepSeek math, snapshot immutability, and malformed-entry safety.
