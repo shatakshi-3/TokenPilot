@@ -22,6 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { IntakePanel } from "@/components/analyzer/intake-panel";
 import { WorkloadForm } from "@/components/analyzer/workload-form";
 import {
   calculateReport,
@@ -103,7 +104,11 @@ function subscribeDraft(listener: () => void): () => void {
   };
 }
 
-export function WorkloadWorkspace() {
+interface WorkloadWorkspaceProps {
+  aiIntakeEnabled?: boolean;
+}
+
+export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspaceProps) {
   const workloads = useSyncExternalStore(
     subscribeDraft,
     readDraftSnapshot,
@@ -176,6 +181,21 @@ export function WorkloadWorkspace() {
     announce(`Deleted "${removedName}".`);
   };
 
+  const handleConfirmIntake = (lines: WorkloadLineInput[]) => {
+    const remaining = Math.max(0, MAX_WORKLOAD_LINES - workloads.length);
+    const accepted = lines.slice(0, remaining);
+    if (accepted.length === 0) {
+      announce(`Limit reached: maximum ${MAX_WORKLOAD_LINES} workload lines.`);
+      return;
+    }
+    writeDraft([...workloads, ...accepted]);
+    setFormOpen(false);
+    setShowReview(false);
+    announce(
+      `Added ${accepted.length} confirmed workload ${accepted.length === 1 ? "line" : "lines"} from intake.`,
+    );
+  };
+
   const getProviderLabel = (id: WorkloadLineInput["provider"]) =>
     PROVIDER_OPTIONS.find((p) => p.id === id)?.label ?? id;
 
@@ -218,6 +238,12 @@ export function WorkloadWorkspace() {
           </button>
         </div>
       ) : null}
+
+      {/* Optional Local Ollama Plain-English Intake */}
+      <IntakePanel
+        aiIntakeEnabled={aiIntakeEnabled}
+        onConfirmLines={handleConfirmIntake}
+      />
 
       {/* Saved Workloads List */}
       <Card>

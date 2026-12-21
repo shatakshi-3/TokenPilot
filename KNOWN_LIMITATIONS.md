@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-19 (Phase 3 — Analyzer, Cost Engine, Migrations & Tests Complete)
+**Last Updated:** 2026-12-21 (Phase 4 — Optional Local Ollama Intake Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -52,6 +52,7 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 - **Dependency Advisory Resolved:** `zod` upgraded to `4.6.7` addressing `GHSA-mrhx-c7xc-m3w5`. Full `npm audit` reports **`0 vulnerabilities`**.
 - **ESLint 9 Deprecation Notice:** `eslint@9.39.5` remains pinned for `eslint-config-next` compatibility; revisit during Phase 10 maintenance review.
 - **Unverified Model Catalog (Honest Phase 3 State):** `src/lib/pricing/catalog.ts` defines 18 model slots across 6 providers with `dataStatus: 'unavailable'` and `null` prices — no fabricated prices, benchmarks, or capabilities exist. Users may supply explicit custom USD rates per 1M tokens to run baseline math now; verified official pricing arrives in Phase 5 (`PRICING_SOURCES.md` & `MODEL_TIERS.md`).
-- **Git Repository Initialized:** Root commit `a3e8559` created cleanly on `main`. Note: all work so far occurred on `2026-12-19`; additional distinct calendar days of commits are needed over the 6-day window to meet the assignment PDF's `≥5 distinct calendar days` commit rule.
-- **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math and Zod validation (`15/15` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.
+- **Git Repository Initialized:** Root commit `a3e8559` pushed to `https://github.com/shatakshi-3/TokenPilot.git` (now spanning 2 distinct calendar days: `2026-12-19` and `2026-12-21`; 3+ more distinct calendar days needed for the PDF's `≥5` rule).
+- **Live Ollama Inference Untested Locally:** Because `ollama` is not installed on this machine, `POST /api/intake` has been verified via mocked `fetch` tests and unit/handler tests (`23/23` passing), not against a live local Ollama binary.
+- **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math, Zod validation, and intake security/validation (`23/23` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.
 - **Unused-in-Hobby Note:** `src/components/ui/dialog.tsx` is active for delete confirmation; `0002_leads_disabled.sql` is authored but strictly inactive on Vercel Hobby.

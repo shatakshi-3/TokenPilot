@@ -22,3 +22,21 @@
 - **Disabled on Hobby:** `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, `ENABLE_AI_INTAKE=false`, `0002_leads_disabled.sql` inactive.
 - **Not Started (By Scope):** Ollama Intake (Phase 4), Verified Official Pricing Registry & `PRICING_SOURCES.md` / `MODEL_TIERS.md` (Phase 5), Full Recharts Dashboard (Phase 7), Live Supabase Integration & OG Images (Phase 8/9).
 - **Pending User Action:** Review/approve Phase 3; conduct 3 real interviews for `CUSTOMER_CONVERSATIONS.md`.
+
+---
+
+## Day 2 — 2026-12-21
+**Hours worked:** 1.5
+**Shipped today:** Completed **Phase 4 — Optional Local Ollama Plain-English Extraction** (strictly `$0` external paid LLM budget; disabled on Vercel Hobby via `ENABLE_AI_INTAKE=false`). Built Zod v4 intake schemas (`src/lib/validation/intake.ts`), exact extraction system/user prompt (`src/lib/intake/prompt.ts` synced verbatim with new root `PROMPTS.md`), bounded sliding-window IP rate limiter (`src/lib/security/rate-limit.ts`), pluggable adapter interface (`src/lib/intake/adapter.ts`), SSRF-safe loopback-only local Ollama adapter (`src/lib/intake/ollama.ts` — 8s timeout, `format: "json"`, `num_predict: 1024`, zero retries, fence stripping), server handler (`src/lib/intake/handler.ts`) + `POST /api/intake` route, and `IntakePanel` UI wired into `/analyze` with honest unavailable notice when disabled, editable candidate fields, amber **`Inferred`** badges, and explicit human confirmation before entering workloads. Added 8 new Vitest tests (`src/tests/unit/intake.test.ts` + Vitest-only `server-only` stub).
+**Learned:** Next.js 16 route files only allow exporting HTTP verb handlers — extracting `handleIntakePost` to `src/lib/intake/handler.ts` keeps route typing clean and unit-testable. Aliasing `server-only` solely inside `vitest.config.mts` preserves strict server-only bundling in Next.js while letting Node tests exercise route handlers directly.
+**Stuck on:** `ollama` is not installed locally in this environment, so live inference against a running Ollama model could not be executed — verified via mocked `fetch` tests and documented honestly in `PROMPTS.md` and `KNOWN_LIMITATIONS.md`. Waiting on Phase 4 review before starting Phase 5 (official USD pricing registry verification).
+**Tomorrow:** Upon approval, begin **Phase 5 — Model Pricing Registry** (`PRICING_SOURCES.md`, `MODEL_TIERS.md`, and verified USD rates across ≥6 providers × 3 tiers = ≥18 models).
+
+### Phase 4 Verification & Status Note
+- **Checks Executed:**
+  - `npm test` (`vitest run`): **PASS** (`3` files, `23/23` tests passed — 10 cost engine, 5 workload validation, 8 intake/LLM validation/security)
+  - `npm run typecheck` (`tsc --noEmit`): **PASS** (`0` errors)
+  - `npm run lint` (`eslint`): **PASS** (`0` errors, `0` warnings)
+  - `rm -rf .next && npm run build`: **PASS** (`9/9` static routes + dynamic `/api/health` and `/api/intake`)
+- **Disabled on Hobby:** `ENABLE_AI_INTAKE=false`, `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`.
+- **Not Started (By Scope):** Verified Official Pricing Registry (Phase 5), Full Recharts Dashboard (Phase 7), Live Supabase Integration & OG Images (Phase 8/9).

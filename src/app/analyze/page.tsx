@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WorkloadWorkspace } from "@/components/analyzer/workload-workspace";
+import { getPublicFeatureFlags } from "@/lib/config/public-flags";
 
 export const metadata: Metadata = {
   title: "Workload Analyzer",
@@ -11,6 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default function AnalyzePage() {
+  const flags = getPublicFeatureFlags();
+
   return (
     <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
       <Button asChild variant="ghost" size="sm" className="mb-4 -ml-2">
@@ -26,12 +29,12 @@ export default function AnalyzePage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           Describe one or more AI workloads to calculate deterministic USD
-          spending estimates. Optional local Ollama plain-English extraction
-          arrives in Phase 4.
+          spending estimates. Optional local Ollama plain-English extraction is
+          available only during local development when enabled.
         </p>
       </div>
 
-      <WorkloadWorkspace />
+      <WorkloadWorkspace aiIntakeEnabled={flags.aiIntakeEnabled} />
     </section>
   );
 }
