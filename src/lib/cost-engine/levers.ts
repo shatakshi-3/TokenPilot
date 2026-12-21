@@ -28,17 +28,38 @@ export interface EligibleCandidate {
   monthlyCost: CalcDecimalValue;
 }
 
+export interface CandidateFilterOptions {
+  /** Only true when caller explicitly confirms off-peak UTC execution for DeepSeek */
+  allowOffPeakDeepSeek?: boolean;
+  /** Exclude short-context-only pricing tiers when avgInputTokensPerRequest exceeds threshold */
+  avgInputTokensPerRequest?: number;
+}
+
 export function getEligibleCandidates(
   registry: ReadonlyArray<ModelPricingEntry>,
   task: TaskCategory,
   requirement: QualityRequirement,
   volumes: TokenVolumes,
+  filter: CandidateFilterOptions = {},
 ): EligibleCandidate[] {
+  const allowOffPeak = filter.allowOffPeakDeepSeek === true;
+  const avgInput = filter.avgInputTokensPerRequest ?? 0;
   const eligible: EligibleCandidate[] = [];
 
   for (const entry of registry) {
     if (!hasUsablePricing(entry)) continue;
     if (!isModelQualityEligible(entry, task, requirement)) continue;
+
+    // Never silently recommend off-peak-only pricing
+    if (entry.conditionalPricing?.requiresOffPeakSchedule && !allowOffPeak) {
+      continue;
+    }
+
+    // Never recommend a short-context-priced tier for workloads exceeding its threshold
+    const longCtxThreshold = entry.conditionalPricing?.longContextThresholdTokens;
+    if (longCtxThreshold !== undefined && avgInput > longCtxThreshold) {
+      continue;
+    }
 
     const cost = computeBaselineCost(
       volumes,

@@ -27,6 +27,7 @@ import type {
 } from "@/lib/cost-engine/types";
 import type { ModelPricingEntry } from "@/lib/pricing/types";
 import { findModelEntry, hasUsablePricing } from "@/lib/pricing/lookup";
+import { getDeepSeekPricingWindow } from "@/lib/pricing/deepseek-schedule";
 
 const COMMITTED_DISCLAIMER =
   "Illustrative committed-capacity scenario — eligibility and actual discount must be confirmed.";
@@ -179,6 +180,49 @@ function buildCompatibilitySavings(
   };
 }
 
+function collectConditionalWarnings(
+  models: ReadonlyArray<ModelPricingEntry>,
+  avgInputTokensPerRequest: number,
+  cacheAppliedToAnyLeg: boolean,
+  allowOffPeakDeepSeek: boolean,
+  mistralRegionalEndpoint: boolean | "unconfirmed",
+): string[] {
+  const warnings = new Set<string>();
+
+  for (const model of models) {
+    const cond = model.conditionalPricing;
+    if (!cond) continue;
+
+    if (
+      cond.longContextThresholdTokens !== undefined &&
+      avgInputTokensPerRequest > cond.longContextThresholdTokens &&
+      cond.longContextNote
+    ) {
+      warnings.add(`${model.modelName}: ${cond.longContextNote}`);
+    }
+
+    if (cacheAppliedToAnyLeg && cond.cacheStorageFeeHourlyNote) {
+      warnings.add(`${model.modelName}: ${cond.cacheStorageFeeHourlyNote}`);
+    }
+
+    if (cond.regionalPremiumNote && mistralRegionalEndpoint !== false) {
+      warnings.add(
+        mistralRegionalEndpoint === true
+          ? `${model.modelName}: Regional endpoint (+10%) confirmed applicable — base rate understated by 10%.`
+          : `${model.modelName}: ${cond.regionalPremiumNote}`,
+      );
+    }
+
+    if (cond.requiresOffPeakSchedule && !allowOffPeakDeepSeek) {
+      warnings.add(
+        `${model.modelName}: Off-peak pricing requires Mon–Fri outside 01:00–04:00 & 06:00–10:00 UTC (or weekends/Chinese public holidays). Confirm execution schedule before relying on off-peak rates.`,
+      );
+    }
+  }
+
+  return Array.from(warnings);
+}
+
 function buildOneSentenceReason(
   strategy: ActiveModelStrategy,
   targetName: string,
@@ -232,6 +276,15 @@ export function calculateWorkloadLine(
     );
   }
 
+  // DeepSeek off-peak requires EXPLICIT opt-in or a UTC timestamp resolving to off-peak
+  const allowOffPeakDeepSeek =
+    options.executionTimestampUtc !== undefined
+      ? getDeepSeekPricingWindow(options.executionTimestampUtc) === "off-peak"
+      : options.deepseekScheduleMode === "off-peak";
+
+  const mistralRegionalEndpoint =
+    options.mistralRegionalEndpoint ?? "unconfirmed";
+
   const volumes = computeMonthlyTokens(
     workload.monthlyRequests,
     workload.avgInputTokensPerRequest,
@@ -249,6 +302,10 @@ export function calculateWorkloadLine(
       model: workload.model,
       status: "pricing_unavailable",
       pricingSource: "unavailable",
+      recommendationQualified: false,
+      conditionalWarnings: [
+        "Verified USD pricing is unavailable for this model; cannot produce an unqualified recommendation.",
+      ],
       currency: "USD",
       monthlyInputTokens: volumes.monthlyInputTokens.toFixed(0),
       monthlyOutputTokens: volumes.monthlyOutputTokens.toFixed(0),
@@ -299,11 +356,16 @@ export function calculateWorkloadLine(
   const baseCost = baseline.totalCost;
 
   // Eligible alternative models for downgrade & top-3 table
+  // Respects DeepSeek off-peak gate and short-context thresholds!
   const candidates = getEligibleCandidates(
     registry,
     workload.taskCategory,
     workload.qualityRequirement,
     volumes,
+    {
+      allowOffPeakDeepSeek,
+      avgInputTokensPerRequest: workload.avgInputTokensPerRequest,
+    },
   );
 
   const cheapestCandidate = candidates[0] ?? null;
@@ -496,6 +558,26 @@ export function calculateWorkloadLine(
     };
   });
 
+  // Conditional pricing warnings (long context, Gemini storage, Mistral +10%, DeepSeek off-peak)
+  const modelsInUse: ModelPricingEntry[] = [baseModel];
+  if (chosenStrategy === "downgrade" && activeModel.id !== baseModel.id) {
+    modelsInUse.push(activeModel);
+  } else if (chosenStrategy === "routing" && routingSmall) {
+    modelsInUse.push(routingSmall);
+  }
+  const conditionalWarnings = collectConditionalWarnings(
+    modelsInUse,
+    workload.avgInputTokensPerRequest,
+    cacheStepSavings.greaterThan(0),
+    allowOffPeakDeepSeek,
+    mistralRegionalEndpoint,
+  );
+  for (const warning of conditionalWarnings) {
+    caveats.push(warning);
+  }
+  const recommendationQualified =
+    resolved.source === "registry" && conditionalWarnings.length === 0;
+
   return {
     workloadId: workload.id,
     workloadName: workload.workloadName,
@@ -503,6 +585,8 @@ export function calculateWorkloadLine(
     model: workload.model,
     status: "calculated",
     pricingSource: resolved.source,
+    recommendationQualified,
+    conditionalWarnings,
     currency: "USD",
     monthlyInputTokens: volumes.monthlyInputTokens.toFixed(0),
     monthlyOutputTokens: volumes.monthlyOutputTokens.toFixed(0),

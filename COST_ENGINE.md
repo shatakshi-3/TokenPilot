@@ -349,3 +349,15 @@ Because `src/lib/cost-engine/` is pure TypeScript with injected registry data, V
 - **Conservative Anthropic batch+cache stacking note:** Although official Anthropic docs discount both uncached and cached tokens by 50% on Batch, TokenPilot intentionally applies the batch discount **only** to uncached input + output tokens so combined savings are never overstated.
 - **Exact `apiModelId` metadata:** Every `ModelPricingEntry` carries the verified provider API model identifier separately from internal slug `id`.
 - **Real-registry test coverage:** `src/tests/unit/phase6-audit.test.ts` runs all 18 real models × 6 tasks verifying conservation invariants, 0..100% bounds, hand-calculated Anthropic/OpenAI/Groq/Gemini/Mistral/DeepSeek math, snapshot immutability, and malformed-entry safety.
+
+### Conditional Pricing & DeepSeek UTC Schedule Guards (`2026-12-21-v3`)
+- **`recommendationQualified` & `conditionalWarnings[]`:** Every `LineOptimizationResult` reports `recommendationQualified: false` whenever an unmodeled conditional pricing boundary applies — ensuring TokenPilot never produces an unqualified savings recommendation when surcharges apply:
+  - **OpenAI (`>272,000` avg input tokens):** Short-context tiers are excluded from automatic downgrade candidates and flagged with the `2× input/cache, 1.5× output` long-context warning.
+  - **Anthropic Haiku 5.5 (`>100,000` avg input tokens):** Short-context `$0.10/$0.50` tier is excluded from automatic downgrade candidates and flagged with the `$0.50/$2.50` step-up warning.
+  - **Google Gemini (when caching applies):** Explicit context-cache hourly storage (`~$1.00 / 1M tokens / hr`) and the `2027-01-12` `1.25×` write shift mark the line unqualified with an explicit warning.
+  - **Mistral (`mistralRegionalEndpoint !== false`):** Defaults to `'unconfirmed'`, flagging the `+10%` EU/global regional surcharge unless the caller explicitly confirms a standard global endpoint (`false`).
+- **DeepSeek Peak/Off-Peak UTC Guard (`src/lib/pricing/deepseek-schedule.ts`):**
+  - Peak: **Mon–Fri `01:00–04:00 UTC` `[01:00, 04:00)` and `06:00–10:00 UTC` `[06:00, 10:00)`**.
+  - Off-Peak: all other UTC times, including Saturdays & Sundays *(Chinese public holidays are not auto-guessed without a verified calendar)*.
+  - Default mode (`"conservative-peak"`) **never silently selects or recommends `deepseek/deepseek-v4-pro-offpeak`**. Off-peak requires either `deepseekScheduleMode: "off-peak"` or an explicit `executionTimestampUtc` resolving to off-peak.
+- **Boundary tests:** `src/tests/unit/phase6-conditional.test.ts` covers exact token boundaries (`272,000`/`272,001`, `100,000`/`100,001`), Gemini storage toggle, Mistral regional confirmation, and second-level DeepSeek UTC transitions.

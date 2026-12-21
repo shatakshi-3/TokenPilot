@@ -21,7 +21,7 @@ const ALL_TASKS: TaskCategory[] = [
  * explicitly confirm stacking (Anthropic). Otherwise it is `false` or
  * `'unverified'`, causing the cost engine to claim $0 stacked savings.
  */
-export const PRICING_REGISTRY_VERSION = "2026-12-21-v2";
+export const PRICING_REGISTRY_VERSION = "2026-12-21-v3";
 export const PRICING_LAST_VERIFIED_DATE = "2026-12-21";
 
 export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
@@ -67,6 +67,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "frontier",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      longContextThresholdTokens: 272000,
+      longContextNote:
+        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output). Standard short-context rates cannot produce an unqualified recommendation here.",
+    },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
     notes: "Short-context <=272K rate. Above 272K: input/cache double (2x), output 1.5x. Fast mode: 2x.",
@@ -110,6 +115,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "balanced",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      longContextThresholdTokens: 272000,
+      longContextNote:
+        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output).",
+    },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
   },
@@ -152,6 +162,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "budget",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      longContextThresholdTokens: 272000,
+      longContextNote:
+        "Above 272,000 input tokens, OpenAI long-context pricing applies (2x input/cache, 1.5x output).",
+    },
     pricingSourceUrl: "https://openai.com/api/pricing/",
     verifiedAt: "2026-12-21",
   },
@@ -285,6 +300,11 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "budget",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      longContextThresholdTokens: 100000,
+      longContextNote:
+        "Above 100,000 input tokens, Claude Haiku 5.5 moves from $0.10/$0.50 to $0.50/$2.50 per 1M tokens. Short-context rate cannot produce an unqualified recommendation here.",
+    },
     pricingSourceUrl: "https://docs.anthropic.com/en/docs/about-claude/pricing",
     verifiedAt: "2026-12-21",
   },
@@ -331,6 +351,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "frontier",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      cacheStorageFeeHourlyNote:
+        "Explicit Gemini context-cache storage (~$1.00/1M tokens/hour) is not modeled per request; cache writes shift to 1.25x on 2027-01-12.",
+    },
     pricingSourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
     verifiedAt: "2026-12-21",
   },
@@ -373,6 +397,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "balanced",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      cacheStorageFeeHourlyNote:
+        "Explicit Gemini context-cache storage (~$1.00/1M tokens/hour) is not modeled per request; cache writes shift to 1.25x on 2027-01-12.",
+    },
     pricingSourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
     verifiedAt: "2026-12-21",
   },
@@ -415,6 +443,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "budget",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      cacheStorageFeeHourlyNote:
+        "Explicit Gemini context-cache storage (~$1.00/1M tokens/hour) is not modeled per request.",
+    },
     pricingSourceUrl: "https://ai.google.dev/gemini-api/docs/pricing",
     verifiedAt: "2026-12-21",
   },
@@ -461,6 +493,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "balanced",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      regionalPremiumNote:
+        "Mistral regional EU/global endpoints add +10% above base rates (not automatically applied).",
+    },
     pricingSourceUrl: "https://mistral.ai/pricing/",
     verifiedAt: "2026-12-21",
     notes: "90% discount on cached input; regional EU/global endpoints add +10%.",
@@ -496,6 +532,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "budget",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      regionalPremiumNote:
+        "Mistral regional EU/global endpoints add +10% above base rates (not automatically applied).",
+    },
     pricingSourceUrl: "https://mistral.ai/pricing/",
     verifiedAt: "2026-12-21",
   },
@@ -530,6 +570,10 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "budget",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      regionalPremiumNote:
+        "Mistral regional EU/global endpoints add +10% above base rates (not automatically applied).",
+    },
     pricingSourceUrl: "https://mistral.ai/pricing/",
     verifiedAt: "2026-12-21",
   },
@@ -604,6 +648,9 @@ export const MODEL_CATALOG: ReadonlyArray<ModelPricingEntry> = [
       "agentic/multi-step": "frontier",
     },
     dataStatus: "verified",
+    conditionalPricing: {
+      requiresOffPeakSchedule: true,
+    },
     pricingSourceUrl: "https://api-docs.deepseek.com/quick_start/pricing",
     verifiedAt: "2026-12-21",
     notes: "Same model weights as Peak; requires scheduling outside UTC peak windows.",

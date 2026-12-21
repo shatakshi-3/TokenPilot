@@ -112,6 +112,9 @@ export function calculateReport(
   const hasUnverifiedModels =
     unpricedCount > 0 ||
     lines.some((line) => line.pricingSource === "user_provided");
+  const unqualifiedRecommendationCount = lines.filter(
+    (line) => !line.recommendationQualified,
+  ).length;
 
   const disclaimers = [
     "All monetary values are USD estimates based on input assumptions and published per-token pricing — not invoices or contractual guarantees.",
@@ -125,10 +128,17 @@ export function calculateReport(
     );
   }
 
+  if (unqualifiedRecommendationCount > 0) {
+    disclaimers.push(
+      `${unqualifiedRecommendationCount} workload line(s) carry conditional pricing caveats (e.g., long-context thresholds, cache storage fees, regional premiums, or unconfirmed off-peak scheduling) and should NOT be treated as unqualified recommendations.`,
+    );
+  }
+
   return {
     currency: "USD",
     savingsTier,
     hasUnverifiedModels,
+    unqualifiedRecommendationCount,
     pricedWorkloadCount: pricedCount,
     unpricedWorkloadCount: unpricedCount,
     totals: {

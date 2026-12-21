@@ -1,6 +1,6 @@
 # TokenPilot — Pricing Sources
 
-**Registry Version:** `2026-12-21-v2` *(Phase 6 audited & hardened)*  
+**Registry Version:** `2026-12-21-v3` *(Phase 6 conditional-pricing & UTC schedule hardened)*  
 **Currency:** USD (`$`) exclusively per 1M tokens  
 **Last Verified:** `2026-12-21`
 
@@ -91,6 +91,7 @@
   5. Added Gemini hourly cache-storage caveat (`~$1.00/1M tokens/hr`) and `2027-01-12` `1.25×` cache-write change notice.
   6. Added Mistral regional endpoint `+10%` caveat.
 - **Confirmed non-stacking:** Groq official Batch docs confirm flat batch rate regardless of cache status (`stackableWithPromptCaching: false`). DeepSeek has no separate Batch API (uses automatic Peak/Off-Peak scheduling).
+- **Phase 6 Conditional-Pricing & Schedule Enforcement (`2026-12-21-v3`):** Added structured `conditionalPricing` metadata to `src/lib/pricing/catalog.ts` and `getDeepSeekPricingWindow()` in `src/lib/pricing/deepseek-schedule.ts`. OpenAI `>272K`, Haiku `>100K`, Gemini active cache storage, Mistral regional `+10%`, and unconfirmed DeepSeek off-peak schedules now set `recommendationQualified: false` with explicit warnings — and short-context / off-peak-only entries are excluded from unqualified automatic recommendations.
 
 ## Pricing Update Process
 1. Re-check each official URL above quarterly (or before any public release).

@@ -36,6 +36,19 @@ export interface EngineOptions {
   highSavingsThresholdUsd?: number;
   /** Monthly savings threshold below which savingsTier = 'low' (default 50 USD) */
   lowSavingsThresholdUsd?: number;
+  /**
+   * DeepSeek schedule policy (NEVER silently defaults to off-peak!).
+   * - "conservative-peak" (default): excludes off-peak-only entries from automatic recommendations
+   * - "off-peak": explicitly confirms workloads execute outside UTC peak windows
+   */
+  deepseekScheduleMode?: "conservative-peak" | "off-peak";
+  /** Optional UTC execution timestamp; if provided, derives DeepSeek peak/off-peak window */
+  executionTimestampUtc?: Date | string;
+  /**
+   * Whether Mistral regional EU/global endpoint (+10%) applies.
+   * Defaults to "unconfirmed" so Mistral recommendations stay qualified/warned unless false.
+   */
+  mistralRegionalEndpoint?: boolean | "unconfirmed";
 }
 
 export interface TokenCostBreakdown {
@@ -72,6 +85,10 @@ export interface LineOptimizationResult {
   model: string;
   status: "calculated" | "pricing_unavailable";
   pricingSource: "registry" | "user_provided" | "unavailable";
+  /** False when conditional pricing caveats or unverified custom rates apply */
+  recommendationQualified: boolean;
+  /** Explicit conditional-pricing warnings blocking unqualified savings claims */
+  conditionalWarnings: string[];
   currency: "USD";
 
   monthlyInputTokens: string;
@@ -142,6 +159,7 @@ export interface PortfolioReport {
   currency: "USD";
   savingsTier: "high" | "standard" | "low";
   hasUnverifiedModels: boolean;
+  unqualifiedRecommendationCount: number;
   pricedWorkloadCount: number;
   unpricedWorkloadCount: number;
 

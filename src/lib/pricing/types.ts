@@ -58,6 +58,18 @@ export interface BatchPricing {
   verifiedAt: string; // YYYY-MM-DD
 }
 
+export interface ConditionalPricingMetadata {
+  /** Input tokens per request above which long-context pricing surcharges apply */
+  longContextThresholdTokens?: number;
+  longContextNote?: string;
+  /** Explicit context-cache hourly storage fee caveat (not modeled per-request) */
+  cacheStorageFeeHourlyNote?: string;
+  /** Regional endpoint surcharge caveat (e.g. Mistral EU/global +10%) */
+  regionalPremiumNote?: string;
+  /** True if this catalog entry represents a restricted off-peak pricing window */
+  requiresOffPeakSchedule?: boolean;
+}
+
 export interface ModelPricingEntry {
   id: string;
   /** Exact provider API model identifier (e.g., "claude-opus-5-5", "mistral-large-4-0") */
@@ -74,6 +86,7 @@ export interface ModelPricingEntry {
   latencyCategory: "fast" | "medium" | "slow" | "unknown";
   promptCaching: PromptCachePricing | null;
   batchPricing: BatchPricing | null;
+  conditionalPricing?: ConditionalPricingMetadata;
   supportedTasks: TaskCategory[];
   /** Per-task quality tier mapping (synced with MODEL_TIERS.md once verified in Phase 5) */
   taskQualityTier: Partial<Record<TaskCategory, QualityTier>>;
