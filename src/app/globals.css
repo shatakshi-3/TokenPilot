@@ -122,4 +122,11 @@
     background: #ffffff !important;
     color: #0f172a !important;
   }
+
+  section,
+  article,
+  table,
+  tr {
+    break-inside: avoid;
+  }
 }

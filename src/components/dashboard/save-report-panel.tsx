@@ -1,10 +1,14 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  Check,
   CheckCircle2,
+  Copy,
   Database,
+  ExternalLink,
   Globe,
   Loader2,
   Lock,
@@ -79,6 +83,19 @@ export function SaveReportPanel({
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+
+  async function handleCopyShareLink(publicId: string) {
+    const shareUrl = `${window.location.origin}/r/${publicId}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedShareId(publicId);
+      setStatusMessage("Copied public share link (contains no management tokens or private notes).");
+      window.setTimeout(() => setCopiedShareId(null), 2000);
+    } catch {
+      setErrorMessage("Clipboard access blocked; open the share link directly instead.");
+    }
+  }
 
   async function handleSave() {
     setErrorMessage(null);
@@ -128,8 +145,8 @@ export function SaveReportPanel({
       });
       setStatusMessage(
         payload.report.isPublic
-          ? "Report saved as public (shareable page view arrives in Phase 9)."
-          : "Report saved privately. Only this browser session cookie can manage it.",
+          ? `Report saved as public. Shareable link: /r/${payload.report.publicId}`
+          : "Report saved privately. Load it from Saved Reports below (private links return 404).",
       );
     } catch {
       setErrorMessage(
@@ -175,8 +192,8 @@ export function SaveReportPanel({
       });
       setStatusMessage(
         payload.report.isPublic
-          ? `Report "${payload.report.title}" is now marked public.`
-          : `Report "${payload.report.title}" is now private.`,
+          ? `Report "${payload.report.title}" is now public at /r/${payload.report.publicId}.`
+          : `Report "${payload.report.title}" is now private (public URL returns 404). Social platforms may retain cached preview images briefly.`,
       );
     } catch {
       setErrorMessage("Network error while updating report visibility.");
@@ -413,10 +430,38 @@ export function SaveReportPanel({
                       </div>
                       <p className="text-[11px] text-muted-foreground">
                         ID: <code>{entry.publicId}</code>
+                        {entry.isPublic ? (
+                          <span> · Shareable at <code>/r/{entry.publicId}</code></span>
+                        ) : (
+                          <span> · Private — use Load below to view or edit</span>
+                        )}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {entry.isPublic ? (
+                        <>
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={`/r/${entry.publicId}`}>
+                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              Open Share Link
+                            </Link>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleCopyShareLink(entry.publicId)}
+                          >
+                            {copiedShareId === entry.publicId ? (
+                              <Check className="h-3.5 w-3.5 text-savings" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {copiedShareId === entry.publicId ? "Copied" : "Copy Link"}
+                          </Button>
+                        </>
+                      ) : null}
                       {databaseConfigured ? (
                         <>
                           <Button

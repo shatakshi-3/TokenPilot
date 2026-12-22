@@ -136,9 +136,15 @@ describe("SaveReportPanel component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Make Public/i }));
     await waitFor(() => {
-      expect(screen.getByText(/is now marked public/i)).toBeInTheDocument();
+      expect(screen.getByText(/is now public at \/r\//i)).toBeInTheDocument();
     });
     expect(fetchSpy.mock.calls[0]?.[1]?.method).toBe("PATCH");
+    expect(
+      screen.getByRole("link", { name: /Open Share Link/i }),
+    ).toHaveAttribute("href", `/r/${publicId}`);
+    expect(
+      screen.getByRole("button", { name: /Copy Link/i }),
+    ).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", { name: /Delete report Toggle Me/i }),

@@ -12,6 +12,8 @@ import { LeverBreakdown } from "@/components/dashboard/lever-breakdown";
 import { WorkloadRecommendations } from "@/components/dashboard/workload-recommendations";
 import { PricingTransparency } from "@/components/dashboard/pricing-transparency";
 import { SaveReportPanel } from "@/components/dashboard/save-report-panel";
+import { ExportActions } from "@/components/reports/export-actions";
+import { portfolioReportToExportData } from "@/lib/export/types";
 import { calculateReport, type PortfolioReport } from "@/lib/cost-engine";
 import { MODEL_CATALOG } from "@/lib/pricing/catalog";
 import type { PublicFeatureFlags } from "@/lib/config/public-flags";
@@ -157,6 +159,11 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
           </Link>
         </Button>
       </div>
+
+      {/* Offline-safe Exports (Markdown / JSON / Print / Copy Summary) */}
+      <ExportActions
+        data={portfolioReportToExportData(report, snapshot.workloads)}
+      />
 
       {/* Partial Data Warning */}
       {report.unpricedWorkloadCount > 0 ? (

@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-22 (Phase 8 — Database Persistence & Report Management Complete)
+**Last Updated:** 2026-12-22 (Phase 9 — Report Experience, Sharing & Dynamic OG Images Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -61,5 +61,6 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 - **Best-Effort Read Rate Limiting:** `GET /api/reports/[publicId]` now includes an in-memory per-IP limiter (`120 req / 10 min / IP`), matching `POST`/`PATCH`/`DELETE` (`20`/`60` per `10 min`). On serverless Vercel Hobby this remains best-effort per warm instance (no paid Redis).
 - **Per-Report Cookie Index Only:** Management cookies (`tp_mgr_<publicId>`) are scoped strictly to `Path=/api/reports/<publicId>`. Therefore, there is no server-side `GET /api/reports` owner-listing endpoint; the UI keeps a **non-secret** browser index (`tokenpilot:saved-reports:v1` storing only `{ publicId, title, isPublic, createdAt }`) and always defers authorization to the server.
 - **Trusted-Origin CSRF Matching:** State-changing endpoints validate `Origin` / `Referer` / `Sec-Fetch-Site` strictly against configured `NEXT_PUBLIC_SITE_URL` (never `Host` or `X-Forwarded-Host`). Local or preview deployments must set `NEXT_PUBLIC_SITE_URL` to their exact origin or `POST`/`PATCH`/`DELETE` requests will intentionally return `403 csrf_rejected`.
-- **Phase 9 Deferred:** Public report page (`/r/[publicId]`), dynamic OG image generation (`opengraph-image.tsx`), and Markdown/JSON/print export actions remain scheduled for Phase 9.
+- **Phase 9 Share Route & OG Image Notes:** `/r/[publicId]` enforces strict HTTP `404` (`notFound()`) for private, deleted, missing, and invalid reports (no `PrivateOwnerLoader`, no cookie-path widening). Owners view private reports via `/results → Saved Reports → Load`. Social platforms (X/Slack/Discord) may retain cached OG preview PNGs after a report is switched from public back to private even though TokenPilot sets `Cache-Control: public, max-age=300, s-maxage=300` on public OG responses and `no-store` on private/error fallbacks.
+- **OG Image Font Rendering:** `next/og` `ImageResponse` uses system sans-serif fonts without runtime external font fetches, so visual rendering may vary slightly across OS/serverless runtimes.
 - **Unused-in-Hobby Note:** `src/components/ui/dialog.tsx` is active for delete confirmation; `0002_leads_disabled.sql` is authored but strictly inactive on Vercel Hobby.

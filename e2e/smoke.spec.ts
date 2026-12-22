@@ -99,6 +99,12 @@ test.describe("TokenPilot Phase 7 Real-Browser Smoke Test", () => {
     await expect(page.getByTestId("save-report-panel")).toBeVisible();
     await expect(page.getByTestId("db-unavailable-notice")).toBeVisible();
 
+    // Verify Phase 9 offline export actions render cleanly
+    await expect(page.getByTestId("export-actions")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Download Markdown/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Download JSON/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Copy Summary/i })).toBeVisible();
+
     // Check horizontal overflow on /results against EXACT configured viewport width
     const expectedWidth = page.viewportSize()!.width;
     const resultsOverflow = await page.evaluate(() => ({
@@ -157,5 +163,32 @@ test.describe("TokenPilot Phase 7 Real-Browser Smoke Test", () => {
     // Confirm zero runtime console errors or uncaught page errors
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
+  });
+
+  test("strict /r/[publicId] returns 404 for invalid IDs, generic noindex metadata, and generic PNG OG fallback", async ({
+    page,
+  }) => {
+    const res = await page.goto("/r/bad!");
+    expect(res?.status()).toBe(404);
+    await expect(page.getByTestId("shared-report-not_found")).toBeVisible();
+    const robotsContents = await page
+      .locator("meta[name='robots']")
+      .evaluateAll((els) => els.map((el) => el.getAttribute("content") ?? ""));
+    expect(robotsContents.length).toBeGreaterThanOrEqual(1);
+    expect(robotsContents.some((c) => c.includes("noindex") && c.includes("nofollow"))).toBe(true);
+
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.innerWidth);
+
+    // Verify dynamic next/og PNG fallback executes cleanly with no-store
+    const ogRes = await page.request.get("/r/bad!/opengraph-image");
+    expect(ogRes.status()).toBe(200);
+    expect(ogRes.headers()["content-type"]).toContain("image/png");
+    expect(ogRes.headers()["cache-control"]).toContain("no-store");
+    const pngBytes = await ogRes.body();
+    expect(pngBytes.length).toBeGreaterThan(1000);
   });
 });
