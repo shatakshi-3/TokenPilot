@@ -23,6 +23,10 @@ export class SlidingWindowRateLimiter {
     this.maxEntries = maxEntries;
   }
 
+  get size(): number {
+    return this.hits.size;
+  }
+
   check(key: string, nowMs: number = Date.now()): RateLimitResult {
     const windowStart = nowMs - this.windowMs;
     const existing = (this.hits.get(key) ?? []).filter((ts) => ts > windowStart);
@@ -39,6 +43,8 @@ export class SlidingWindowRateLimiter {
     }
 
     existing.push(nowMs);
+    // Refresh insertion order for FIFO/LRU eviction when maxEntries is reached.
+    this.hits.delete(key);
     this.hits.set(key, existing);
     this.pruneIfNeeded(windowStart);
 
@@ -51,6 +57,7 @@ export class SlidingWindowRateLimiter {
 
   private pruneIfNeeded(windowStart: number): void {
     if (this.hits.size <= this.maxEntries) return;
+    // Pass 1: drop expired entries
     for (const [k, timestamps] of this.hits.entries()) {
       const active = timestamps.filter((ts) => ts > windowStart);
       if (active.length === 0) {
@@ -58,18 +65,31 @@ export class SlidingWindowRateLimiter {
       } else {
         this.hits.set(k, active);
       }
+      if (this.hits.size <= this.maxEntries) return;
+    }
+    // Pass 2: enforce strict memory cap even when all entries remain active
+    for (const oldestKey of this.hits.keys()) {
       if (this.hits.size <= this.maxEntries) break;
+      this.hits.delete(oldestKey);
     }
   }
 }
 
+/**
+ * Resolves caller IP for best-effort per-instance rate limiting.
+ * Prefers Vercel's edge-overwritten `x-vercel-forwarded-for`, then `x-real-ip`,
+ * then first hop of `x-forwarded-for` (NOTE: `x-forwarded-for` can be spoofed
+ * behind permissive proxies and is NOT distributed production protection).
+ */
 export function getClientIp(request: Request): string {
+  const vercelIp = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercelIp) return vercelIp.slice(0, 64);
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 64);
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
     const first = forwarded.split(",")[0]?.trim();
     if (first) return first.slice(0, 64);
   }
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp.slice(0, 64);
   return "unknown";
 }

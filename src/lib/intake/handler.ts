@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getServerEnv } from "@/lib/config/env";
 import { IntakeError, type IntakeAdapter } from "@/lib/intake/adapter";
 import { OllamaIntakeAdapter } from "@/lib/intake/ollama";
+import { verifyCsrfRequest } from "@/lib/security/csrf";
+import { jsonError, readBoundedJsonBody } from "@/lib/security/http-errors";
 import {
   getClientIp,
   SlidingWindowRateLimiter,
@@ -23,86 +25,45 @@ export async function handleIntakePost(
     aiIntakeEnabled?: boolean;
     adapter?: IntakeAdapter;
     rateLimiter?: SlidingWindowRateLimiter;
+    trustedSiteUrl?: string;
   },
 ): Promise<Response> {
   const env = getServerEnv();
   const enabled = deps?.aiIntakeEnabled ?? env.ENABLE_AI_INTAKE;
 
   if (!enabled) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "ai_unavailable",
-          message:
-            "AI-assisted extraction is disabled in this environment (zero paid AI APIs). Please use manual entry below.",
-        },
-      },
-      { status: 503 },
+    return jsonError(
+      503,
+      "ai_unavailable",
+      "AI-assisted extraction is disabled in this environment (zero paid AI APIs). Please use manual entry below.",
     );
+  }
+
+  const csrf = verifyCsrfRequest(request, {
+    trustedSiteUrl: deps?.trustedSiteUrl ?? env.NEXT_PUBLIC_SITE_URL,
+    requireJsonContentType: true,
+  });
+  if (!csrf.ok) {
+    return jsonError(csrf.status, csrf.code, csrf.message);
   }
 
   const limiter = deps?.rateLimiter ?? intakeRateLimiter;
   const limit = limiter.check(getClientIp(request));
   if (!limit.allowed) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "rate_limited",
-          message:
-            "Too many extraction requests. Please wait a moment or continue with manual entry.",
-        },
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfterSeconds) },
-      },
+    return jsonError(
+      429,
+      "rate_limited",
+      "Too many extraction requests. Please wait a moment or continue with manual entry.",
+      { "Retry-After": String(limit.retryAfterSeconds) },
     );
   }
 
-  const contentLengthHeader = request.headers.get("content-length");
-  if (contentLengthHeader) {
-    const length = Number(contentLengthHeader);
-    if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "payload_too_large",
-            message: "Request body is too large. Shorten your workload description.",
-          },
-        },
-        { status: 413 },
-      );
-    }
+  const bounded = await readBoundedJsonBody(request, MAX_BODY_BYTES);
+  if (!bounded.ok) {
+    return jsonError(bounded.status, bounded.code, bounded.message);
   }
 
-  let body: unknown;
-  try {
-    const rawText = await request.text();
-    if (rawText.length > MAX_BODY_BYTES) {
-      return NextResponse.json(
-        {
-          error: {
-            code: "payload_too_large",
-            message: "Request body is too large. Shorten your workload description.",
-          },
-        },
-        { status: 413 },
-      );
-    }
-    body = JSON.parse(rawText);
-  } catch {
-    return NextResponse.json(
-      {
-        error: {
-          code: "invalid_request",
-          message: "Request body must be valid JSON.",
-        },
-      },
-      { status: 400 },
-    );
-  }
-
-  const parsed = intakeRequestSchema.safeParse(body);
+  const parsed = intakeRequestSchema.safeParse(bounded.data);
   if (!parsed.success) {
     return NextResponse.json(
       {

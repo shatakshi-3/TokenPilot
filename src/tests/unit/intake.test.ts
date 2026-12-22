@@ -100,9 +100,10 @@ describe("LLM Intake Output Validation & Security", () => {
     }
   });
 
-  it("blocks non-loopback Ollama URLs to prevent SSRF", () => {
+  it("blocks non-loopback Ollama URLs and embedded credentials to prevent SSRF", () => {
     expect(validateLoopbackOllamaUrl("http://127.0.0.1:11434")).toBe("http://127.0.0.1:11434");
     expect(validateLoopbackOllamaUrl("http://localhost:11434")).toBe("http://localhost:11434");
+    expect(() => validateLoopbackOllamaUrl("http://user:pass@127.0.0.1:11434")).toThrowError(IntakeError);
     expect(() => validateLoopbackOllamaUrl("https://evil.example.com")).toThrowError(IntakeError);
     expect(() => validateLoopbackOllamaUrl("http://169.254.169.254/latest")).toThrowError(IntakeError);
     expect(() => validateLoopbackOllamaUrl("http://10.0.0.12:11434")).toThrowError(IntakeError);
@@ -155,11 +156,18 @@ describe("LLM Intake Output Validation & Security", () => {
     expect(limiter.check("1.2.3.4", 62_000).allowed).toBe(true);
   });
 
-  it("gates POST /api/intake properly when disabled, oversized, invalid, or valid", async () => {
-    const makeReq = (body: string, ip = "10.0.0.1") =>
+  it("gates POST /api/intake properly for disabled, CSRF, Content-Type, UTF-8 size, invalid, and valid requests", async () => {
+    const makeReq = (
+      body: string,
+      opts?: { ip?: string; origin?: string; contentType?: string },
+    ) =>
       new Request("http://localhost:3000/api/intake", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+        headers: {
+          Origin: opts?.origin ?? "http://localhost:3000",
+          "Content-Type": opts?.contentType ?? "application/json",
+          "x-forwarded-for": opts?.ip ?? "10.0.0.1",
+        },
         body,
       });
 
@@ -170,16 +178,48 @@ describe("LLM Intake Output Validation & Security", () => {
     );
     expect(disabledRes.status).toBe(503);
 
+    // Cross-origin CSRF rejected
+    const csrfRes = await handleIntakePost(
+      makeReq(JSON.stringify({ text: "We run 40k support chats monthly." }), {
+        origin: "https://evil.example",
+      }),
+      { aiIntakeEnabled: true, trustedSiteUrl: "http://localhost:3000" },
+    );
+    expect(csrfRes.status).toBe(403);
+
+    // Non-JSON Content-Type rejected
+    const ctRes = await handleIntakePost(
+      makeReq("text=hello", { contentType: "application/x-www-form-urlencoded" }),
+      { aiIntakeEnabled: true, trustedSiteUrl: "http://localhost:3000" },
+    );
+    expect(ctRes.status).toBe(415);
+
+    // Multi-byte UTF-8 body under 16,384 JS chars (>16,384 UTF-8 bytes) rejected with 413
+    const multibyteUtf8 = JSON.stringify({ text: "€".repeat(6000) });
+    expect(multibyteUtf8.length).toBeLessThan(16_384);
+    expect(Buffer.byteLength(multibyteUtf8, "utf8")).toBeGreaterThan(16_384);
+    const utf8Res = await handleIntakePost(makeReq(multibyteUtf8), {
+      aiIntakeEnabled: true,
+      trustedSiteUrl: "http://localhost:3000",
+      rateLimiter: new SlidingWindowRateLimiter(5, 60_000),
+    });
+    expect(utf8Res.status).toBe(413);
+
     // Oversized text rejected
     const tooLongRes = await handleIntakePost(
       makeReq(JSON.stringify({ text: "a".repeat(2001) })),
-      { aiIntakeEnabled: true, rateLimiter: new SlidingWindowRateLimiter(5, 60_000) },
+      {
+        aiIntakeEnabled: true,
+        trustedSiteUrl: "http://localhost:3000",
+        rateLimiter: new SlidingWindowRateLimiter(5, 60_000),
+      },
     );
     expect(tooLongRes.status).toBe(400);
 
     // Malformed body rejected
     const badJsonRes = await handleIntakePost(makeReq("not-json"), {
       aiIntakeEnabled: true,
+      trustedSiteUrl: "http://localhost:3000",
       rateLimiter: new SlidingWindowRateLimiter(5, 60_000),
     });
     expect(badJsonRes.status).toBe(400);
@@ -189,6 +229,7 @@ describe("LLM Intake Output Validation & Security", () => {
       makeReq(JSON.stringify({ text: "We run 40k support chats a month on GPT-4." })),
       {
         aiIntakeEnabled: true,
+        trustedSiteUrl: "http://localhost:3000",
         rateLimiter: new SlidingWindowRateLimiter(5, 60_000),
         adapter: {
           extract: async () => parseAndValidateExtractionJson(VALID_EXTRACTION_JSON),

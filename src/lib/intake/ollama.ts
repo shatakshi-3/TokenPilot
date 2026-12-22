@@ -34,6 +34,14 @@ export function validateLoopbackOllamaUrl(rawUrl: string): string {
     );
   }
 
+  if (parsed.username || parsed.password) {
+    throw new IntakeError(
+      "invalid_url",
+      "Ollama URL must not contain embedded credentials.",
+      503,
+    );
+  }
+
   if (!ALLOWED_LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase())) {
     throw new IntakeError(
       "invalid_url",

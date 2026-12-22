@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { createTimeoutFetch } from "@/lib/db/supabase-server";
 import { verifyCsrfRequest } from "@/lib/security/csrf";
+import {
+  getClientIp,
+  SlidingWindowRateLimiter,
+} from "@/lib/security/rate-limit";
 import {
   buildClearManageCookieHeader,
   buildManageCookieHeader,
@@ -288,5 +293,54 @@ describe("report request validation", () => {
     expect(
       updateReportRequestSchema.safeParse({ title: "Renamed" }).success,
     ).toBe(true);
+  });
+});
+
+describe("Phase 11 reliability hardening (REL-01, DB-01)", () => {
+  it("enforces strict maxEntries cap even when all rate-limiter keys remain active", () => {
+    const limiter = new SlidingWindowRateLimiter(5, 600_000, 100);
+    const now = 1_000_000;
+    for (let i = 0; i < 500; i++) {
+      limiter.check(`198.51.100.${i}`, now);
+    }
+    expect(limiter.size).toBe(100);
+  });
+
+  it("prefers platform-verified x-vercel-forwarded-for over spoofable x-forwarded-for", () => {
+    const req = new Request("https://tokenpilot.example/api/reports", {
+      headers: {
+        "x-vercel-forwarded-for": "203.0.113.5",
+        "x-real-ip": "198.51.100.7",
+        "x-forwarded-for": "10.0.0.1, 10.0.0.2",
+      },
+    });
+    expect(getClientIp(req)).toBe("203.0.113.5");
+
+    const reqReal = new Request("https://tokenpilot.example/api/reports", {
+      headers: {
+        "x-real-ip": "198.51.100.7",
+        "x-forwarded-for": "10.0.0.1",
+      },
+    });
+    expect(getClientIp(reqReal)).toBe("198.51.100.7");
+
+    const reqFwd = new Request("https://tokenpilot.example/api/reports", {
+      headers: { "x-forwarded-for": "192.0.2.9, 10.0.0.1" },
+    });
+    expect(getClientIp(reqFwd)).toBe("192.0.2.9");
+  });
+
+  it("aborts stalled Supabase fetch requests via createTimeoutFetch", async () => {
+    const hangingFetch: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(init.signal?.reason ?? new DOMException("Aborted", "TimeoutError"));
+        });
+      });
+
+    const boundedFetch = createTimeoutFetch(30, hangingFetch);
+    await expect(
+      boundedFetch("https://example.supabase.co/rest/v1/reports"),
+    ).rejects.toThrow();
   });
 });
