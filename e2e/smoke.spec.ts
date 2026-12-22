@@ -66,7 +66,8 @@ test.describe("TokenPilot Phase 7 Real-Browser Smoke Test", () => {
     expect(eqParts).toHaveLength(3);
     expect(Math.abs(eqParts[0]! - eqParts[1]! - eqParts[2]!)).toBeLessThanOrEqual(0.0002);
 
-    // Verify all 4 Recharts charts render visible SVGs with non-zero dimensions
+    // Verify all 4 lazy-loaded Recharts charts render visible SVGs with non-zero dimensions
+    await expect(page.locator(".recharts-wrapper > svg.recharts-surface")).toHaveCount(4);
     const chartBoxes = await page
       .locator(".recharts-wrapper > svg.recharts-surface")
       .evaluateAll((svgs) =>
@@ -190,5 +191,27 @@ test.describe("TokenPilot Phase 7 Real-Browser Smoke Test", () => {
     expect(ogRes.headers()["cache-control"]).toContain("no-store");
     const pngBytes = await ogRes.body();
     expect(pngBytes.length).toBeGreaterThan(1000);
+  });
+
+  test("production security headers, app icon, and keyboard focus navigation", async ({
+    page,
+  }) => {
+    const res = await page.goto("/");
+    expect(res?.status()).toBe(200);
+    const headers = res?.headers() ?? {};
+    expect(headers["content-security-policy"]).toContain("default-src 'self'");
+    expect(headers["content-security-policy"]).not.toContain("unsafe-eval");
+    expect(headers["strict-transport-security"]).toContain("max-age=31536000");
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+
+    const iconRes = await page.request.get("/icon.svg");
+    expect(iconRes.status()).toBe(200);
+    expect(iconRes.headers()["content-type"]).toContain("image/svg+xml");
+
+    // Keyboard Tab focus advances cleanly onto the skip link
+    await page.keyboard.press("Tab");
+    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
+    expect(focusedTag).toBe("A");
   });
 });
