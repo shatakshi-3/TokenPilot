@@ -332,6 +332,17 @@ Estimated average row footprint (JSONB included):
 
 ---
 
+## 6A. Phase 8 Hardening Migration (`0003_phase8_report_hardening.sql`)
+
+Preserves `0001_initial_schema.sql` and `0002_leads_disabled.sql` untouched while enforcing four Phase 8 requirements:
+
+1. **Private by default + existing rows fail-closed:** Converts any legacy `is_public = true` rows created under `0001` (which lacked an explicit publishing consent record) to `is_public = false`, then alters the column default to `false`. Operators with intentionally public rows should audit and re-enable sharing explicitly after migrating.
+2. **Phase 6 conditional-pricing columns on `public.workloads`:** Adds nullable, `CHECK`-bounded `max_input_tokens_per_request`, `long_context_request_share_pct`, `custom_input_price_per_1m`, and `custom_output_price_per_1m` so saved private reports round-trip accurately to `/analyze`.
+3. **Immutable `pricing_snapshots`:** Adds `content_hash` (SHA-256 hex) and a `BEFORE UPDATE` trigger (`prevent_pricing_snapshot_mutation()`) rejecting edits. Repository code uses `INSERT` (never overwriting `UPSERT`) and returns HTTP `409 pricing_snapshot_conflict` if an existing version drifts.
+4. **Defense-in-depth revocations:** Re-affirms `revoke all` on all tables and `public.public_reports` from `anon` and `authenticated`.
+
+---
+
 ## 7. Graceful Degradation Without Database
 
 When `NEXT_PUBLIC_SUPABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY` is absent (or Supabase is paused/unreachable):

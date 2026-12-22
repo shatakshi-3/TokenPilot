@@ -95,6 +95,10 @@ test.describe("TokenPilot Phase 7 Real-Browser Smoke Test", () => {
     // Verify Pricing Transparency version & date
     await expect(page.getByText(/2026-12-21-v4/)).toBeVisible();
 
+    // Verify Phase 8 Save Report Panel shows honest offline fallback without DB
+    await expect(page.getByTestId("save-report-panel")).toBeVisible();
+    await expect(page.getByTestId("db-unavailable-notice")).toBeVisible();
+
     // Check horizontal overflow on /results against EXACT configured viewport width
     const expectedWidth = page.viewportSize()!.width;
     const resultsOverflow = await page.evaluate(() => ({

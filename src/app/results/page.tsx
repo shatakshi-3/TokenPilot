@@ -29,8 +29,9 @@ export default function ResultsPage() {
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
           Deterministic USD estimates calculated locally from your workload
-          draft and verified provider pricing. Shareable report links arrive in
-          Phase 8/9.
+          draft and verified provider pricing. Save private reports when
+          Supabase is configured; public share pages and exports arrive in
+          Phase 9.
         </p>
       </div>
 

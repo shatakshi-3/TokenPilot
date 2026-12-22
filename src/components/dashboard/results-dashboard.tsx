@@ -11,6 +11,7 @@ import { SpendCharts } from "@/components/dashboard/spend-charts";
 import { LeverBreakdown } from "@/components/dashboard/lever-breakdown";
 import { WorkloadRecommendations } from "@/components/dashboard/workload-recommendations";
 import { PricingTransparency } from "@/components/dashboard/pricing-transparency";
+import { SaveReportPanel } from "@/components/dashboard/save-report-panel";
 import { calculateReport, type PortfolioReport } from "@/lib/cost-engine";
 import { MODEL_CATALOG } from "@/lib/pricing/catalog";
 import type { PublicFeatureFlags } from "@/lib/config/public-flags";
@@ -197,6 +198,11 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
       <WorkloadRecommendations report={report} />
 
       <PricingTransparency report={report} />
+
+      <SaveReportPanel
+        databaseConfigured={flags.databaseConfigured}
+        workloads={snapshot.workloads}
+      />
     </div>
   );
 }

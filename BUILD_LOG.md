@@ -61,3 +61,17 @@
   - Installed `@playwright/test` + Chromium (`0 vulnerabilities`) — no Chrome remote debugging needed.
   - Real mobile browser (`375×812`) caught a real **32px horizontal overflow** (`407/407`) caused by `whitespace-nowrap` on two long `Badge` pills — fixed in `src/components/ui/badge.tsx` (`max-w-full whitespace-normal sm:whitespace-nowrap`). Re-verified exact `overflow=375/375` on mobile and `1280/1280` on desktop with `0` console/page errors and all 4 Recharts SVGs rendered cleanly!
 - **Final Verification:** `npm test` (`8` files, `54/54`), `npm run typecheck` (`0` errors), `npm run lint` (`0` errors/warnings), `npm run build` (`10/10` static routes), `npm run test:e2e` (`2/2` Chromium desktop+mobile passed), `npm audit` (`0 vulnerabilities`).
+
+---
+
+## Day 3 — 2026-12-22
+**Hours worked:** 2.0
+**Shipped today:** Completed **Phase 8 — Database Persistence & Report Management** (`main`, unpushed pending review):
+- Installed `@supabase/supabase-js` (`0 vulnerabilities`).
+- Added forward migration `supabase/migrations/0003_phase8_report_hardening.sql` (preserving `0001` & `0002`): fails existing rows closed (`is_public = false`) and changes default to `false`, adds Phase 6 `workloads` conditional-pricing/custom-price columns, and adds `content_hash` + `BEFORE UPDATE` immutability trigger on `pricing_snapshots`.
+- Built `src/lib/security/manage-token.ts` (256-bit CSPRNG token, SHA-256 hex storage, `crypto.timingSafeEqual`, scoped `HttpOnly; SameSite=Lax; Path=/api/reports/<publicId>` cookies with `Secure` in prod/HTTPS), `src/lib/security/csrf.ts` (strictly uses configured `NEXT_PUBLIC_SITE_URL`, never `Host`/`X-Forwarded-Host`, rejects `cross-site`/`null`/non-JSON), and `src/lib/security/http-errors.ts` (bounded JSON reader + safe error responses).
+- Built `src/lib/validation/report.ts`, `src/lib/reports/types.ts`, `src/lib/db/supabase-server.ts`, `src/lib/db/reports-repo.ts` (explicit column allowlists, immutable/idempotent snapshot check returning `409` on drift, orphan rollback, repo-enforced private/public & owner authorization), `src/lib/reports/handlers.ts`, `src/app/api/reports/route.ts`, `src/app/api/reports/[publicId]/route.ts`, non-secret `src/lib/storage/saved-reports.ts`, and `src/components/dashboard/save-report-panel.tsx` (wired into `/results`).
+- Added unit, integration (mocked Supabase), and component tests covering unauthorized/cross-owner access, CSRF/Host spoofing, cookie attributes, immutable snapshot drift, public field allowlisting against poisoned PII columns, rollback, recovery, and offline fallback.
+**Learned:** Enforcing ownership and `is_public` directly inside repository methods (plus `manage_token_hash` in `UPDATE`/`DELETE` `WHERE` clauses) prevents accidental leaks even if Route Handlers are refactored later. Separating `content_hash` + DB trigger immutability stops silent historical price drift.
+**Stuck on:** Live Supabase Postgres testing requires user-provided free Supabase credentials; Hobby flags (`ENABLE_LEAD_CAPTURE`, `ENABLE_TRANSACTIONAL_EMAIL`, `ENABLE_METERLINE_CTA`, `ENABLE_AI_INTAKE`) remain `false`.
+**Tomorrow:** Upon Phase 8 review/approval, push Phase 8 and begin Phase 9 (public `/r/[publicId]` view, dynamic OG PNG, and Markdown/JSON/print exports).

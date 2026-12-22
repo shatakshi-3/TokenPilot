@@ -1,6 +1,6 @@
 # TokenPilot — Known Limitations
 
-**Last Updated:** 2026-12-21 (Phase 7 — Results Dashboard Complete)
+**Last Updated:** 2026-12-22 (Phase 8 — Database Persistence & Report Management Complete)
 
 This document explicitly tracks known constraints, **disabled-on-Hobby** features, unsupported cases, and user-authored requirements. No disabled requirement is ever silently marked completed.
 
@@ -56,5 +56,8 @@ Per the PDF, the following are out of scope until all 6 MVP features and require
 - **Git Repository Initialized:** Root commit `a3e8559` pushed to `https://github.com/shatakshi-3/TokenPilot.git` (now spanning 2 distinct calendar days: `2026-12-19` and `2026-12-21`; 3+ more distinct calendar days needed for the PDF's `≥5` rule).
 - **Live Ollama Inference Untested Locally:** Because `ollama` is not installed on this machine, `POST /api/intake` has been verified via mocked `fetch` tests and unit/handler tests (`23/23` passing), not against a live local Ollama binary.
 - **Phase 7 Scope & Visualization Notes:** `/results` reads exclusively from the browser's `tokenpilot:draft:v1` `localStorage` draft (zero URL query params, zero database persistence yet — Supabase saving, public `/r/[publicId]` URLs, and dynamic OG images arrive in Phases 8–9). Recharts prints a benign `width(0)/height(0)` stderr notice inside `jsdom` tests because jsdom has no CSS layout engine; real browsers measure explicit `h-56`/`h-64` containers. Promotional Meterline CTAs, lead capture, and transactional email remain strictly disabled on Vercel Hobby.
-- **No Browser/E2E or Live DB Tests Yet:** Vitest unit tests cover cost-engine math, Zod validation, and intake security/validation (`23/23` passing). SQL migrations are authored locally (not yet executed against a live Supabase project — scheduled for Phase 8). Playwright E2E and RLS verification tests arrive in Phases 8 and 11.
+- **No Live Supabase Execution Yet:** Phase 8 adds `@supabase/supabase-js`, `supabase/migrations/0003_phase8_report_hardening.sql`, server-side `reports-repo.ts`, `manage-token.ts`, `csrf.ts`, `POST /api/reports`, `GET/PATCH/DELETE /api/reports/[publicId]`, and `SaveReportPanel`, tested thoroughly against an in-memory mock Supabase client (and offline Playwright Chromium). Live PostgreSQL migration execution and RLS tests against a real Supabase Free project remain pending user Supabase project credentials.
+- **Per-Report Cookie Index Only:** Management cookies (`tp_mgr_<publicId>`) are scoped strictly to `Path=/api/reports/<publicId>`. Therefore, there is no server-side `GET /api/reports` owner-listing endpoint; the UI keeps a **non-secret** browser index (`tokenpilot:saved-reports:v1` storing only `{ publicId, title, isPublic, createdAt }`) and always defers authorization to the server.
+- **Trusted-Origin CSRF Matching:** State-changing endpoints validate `Origin` / `Referer` / `Sec-Fetch-Site` strictly against configured `NEXT_PUBLIC_SITE_URL` (never `Host` or `X-Forwarded-Host`). Local or preview deployments must set `NEXT_PUBLIC_SITE_URL` to their exact origin or `POST`/`PATCH`/`DELETE` requests will intentionally return `403 csrf_rejected`.
+- **Phase 9 Deferred:** Public report page (`/r/[publicId]`), dynamic OG image generation (`opengraph-image.tsx`), and Markdown/JSON/print export actions remain scheduled for Phase 9.
 - **Unused-in-Hobby Note:** `src/components/ui/dialog.tsx` is active for delete confirmation; `0002_leads_disabled.sql` is authored but strictly inactive on Vercel Hobby.
