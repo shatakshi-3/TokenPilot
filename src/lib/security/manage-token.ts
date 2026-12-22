@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const PUBLIC_ID_REGEX = /^[A-Za-z0-9_-]{16,32}$/;
 export const TOKEN_HASH_REGEX = /^[a-f0-9]{64}$/;
+export const RAW_MANAGE_TOKEN_REGEX = /^[A-Za-z0-9_-]{16,256}$/;
 export const MANAGE_COOKIE_PREFIX = "tp_mgr_";
 export const MANAGE_COOKIE_MAX_AGE_SECONDS = 31_536_000; // 1 year
 
@@ -30,7 +31,7 @@ export function verifyManageToken(
   storedHashHex: string | null | undefined,
 ): boolean {
   if (!rawToken || !storedHashHex) return false;
-  if (rawToken.length < 16 || rawToken.length > 256) return false;
+  if (!RAW_MANAGE_TOKEN_REGEX.test(rawToken)) return false;
   if (!TOKEN_HASH_REGEX.test(storedHashHex)) return false;
 
   const candidateBuf = Buffer.from(hashManageToken(rawToken), "hex");
@@ -115,14 +116,17 @@ export function readManageTokenFromRequest(
 
   const targetName = getManageCookieName(publicId);
   const pairs = cookieHeader.split(";");
+  let matchedValue: string | null = null;
   for (const pair of pairs) {
     const eqIndex = pair.indexOf("=");
     if (eqIndex <= 0) continue;
     const key = pair.slice(0, eqIndex).trim();
     if (key !== targetName) continue;
+    // Fail closed on duplicate cookie names (cookie-tossing protection).
+    if (matchedValue !== null) return null;
     const value = pair.slice(eqIndex + 1).trim();
-    if (!value || value.length > 256) return null;
-    return value;
+    if (!RAW_MANAGE_TOKEN_REGEX.test(value)) return null;
+    matchedValue = value;
   }
-  return null;
+  return matchedValue;
 }

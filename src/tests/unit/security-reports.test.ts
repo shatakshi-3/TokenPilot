@@ -82,7 +82,7 @@ describe("manage-token security", () => {
     expect(cleared).toContain("Secure");
   });
 
-  it("reads ONLY the cookie scoped to the requested publicId", () => {
+  it("reads ONLY the cookie scoped to the requested publicId and rejects duplicate cookie tossing", () => {
     const idA = generatePublicId();
     const idB = generatePublicId();
     const tokA = generateManageToken();
@@ -95,6 +95,22 @@ describe("manage-token security", () => {
     expect(readManageTokenFromRequest(req, idA)).toBe(tokA);
     expect(readManageTokenFromRequest(req, idB)).toBe(tokB);
     expect(readManageTokenFromRequest(req, "invalid!")).toBeNull();
+
+    // Duplicate cookie names (cookie-tossing attempt) fail closed
+    const tossed = new Request(`https://tokenpilot.example/api/reports/${idA}`, {
+      headers: {
+        cookie: `tp_mgr_${idA}=${tokA}; tp_mgr_${idA}=${tokB}`,
+      },
+    });
+    expect(readManageTokenFromRequest(tossed, idA)).toBeNull();
+
+    // Non-base64url control/space characters rejected
+    const badCharset = new Request(`https://tokenpilot.example/api/reports/${idA}`, {
+      headers: {
+        cookie: `tp_mgr_${idA}=bad!token$with@symbols==`,
+      },
+    });
+    expect(readManageTokenFromRequest(badCharset, idA)).toBeNull();
   });
 });
 
@@ -188,6 +204,64 @@ describe("CSRF protection (trusted configured origin only)", () => {
     if (!res.ok) {
       expect(res.status).toBe(415);
     }
+  });
+
+  it("rejects Origin with path, trailing slash, credentials, wrong port, or malformed URL", () => {
+    const badOrigins = [
+      `${TRUSTED}/path`,
+      `${TRUSTED}/`,
+      "https://user:pass@tokenpilot.example",
+      "https://tokenpilot.example:8443",
+      "https://sub.tokenpilot.example",
+      "not-a-valid-url",
+      "javascript:alert(1)",
+    ];
+    for (const origin of badOrigins) {
+      const req = new Request(`${TRUSTED}/api/reports`, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+      });
+      const res = verifyCsrfRequest(req, {
+        trustedSiteUrl: TRUSTED,
+        requireJsonContentType: true,
+      });
+      expect(res.ok).toBe(false);
+    }
+  });
+
+  it("handles Referer fallback, untrusted Referer, and Sec-Fetch-Site: same-origin", () => {
+    const goodReferer = new Request(`${TRUSTED}/api/reports`, {
+      method: "DELETE",
+      headers: { referer: `${TRUSTED}/results?tab=saved` },
+    });
+    expect(verifyCsrfRequest(goodReferer, { trustedSiteUrl: TRUSTED }).ok).toBe(true);
+
+    const badReferer = new Request(`${TRUSTED}/api/reports`, {
+      method: "DELETE",
+      headers: { referer: "https://evil.example/results" },
+    });
+    expect(verifyCsrfRequest(badReferer, { trustedSiteUrl: TRUSTED }).ok).toBe(false);
+
+    const credReferer = new Request(`${TRUSTED}/api/reports`, {
+      method: "DELETE",
+      headers: { referer: "https://user:pass@tokenpilot.example/results" },
+    });
+    expect(verifyCsrfRequest(credReferer, { trustedSiteUrl: TRUSTED }).ok).toBe(false);
+
+    const sameOriginOnly = new Request(`${TRUSTED}/api/reports`, {
+      method: "DELETE",
+      headers: { "sec-fetch-site": "same-origin" },
+    });
+    expect(verifyCsrfRequest(sameOriginOnly, { trustedSiteUrl: TRUSTED }).ok).toBe(true);
+
+    // Explicit Origin: null MUST fail even if Sec-Fetch-Site claims same-origin
+    const nullWithSameOrigin = new Request(`${TRUSTED}/api/reports`, {
+      method: "DELETE",
+      headers: { origin: "null", "sec-fetch-site": "same-origin" },
+    });
+    expect(
+      verifyCsrfRequest(nullWithSameOrigin, { trustedSiteUrl: TRUSTED }).ok,
+    ).toBe(false);
   });
 });
 

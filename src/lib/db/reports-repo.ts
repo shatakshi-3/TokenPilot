@@ -138,6 +138,13 @@ export interface ReportsDbClient {
     update(values: Record<string, unknown>): DbFilterBuilder;
     delete(): DbFilterBuilder;
   };
+  rpc(
+    fn: "create_report_with_workloads",
+    args: {
+      p_report: Record<string, unknown>;
+      p_workloads: Record<string, unknown>[];
+    },
+  ): Promise<DbResult<Record<string, unknown>>>;
 }
 
 export interface DbSelectBuilder {
@@ -460,37 +467,27 @@ export async function createReportRecord(
     pricingLastVerifiedDate: snapshot.verifiedAt,
   };
 
-  const reportInsert = await client
-    .from("reports")
-    .insert({
-      public_id: publicId,
-      manage_token_hash: manageTokenHash,
-      title: params.title,
-      currency: "USD",
-      baseline_monthly_cost: calculated.totals.baselineMonthlyCostUsd,
-      optimized_monthly_cost: calculated.totals.optimizedMonthlyCostUsd,
-      monthly_savings: calculated.totals.monthlySavingsUsd,
-      annual_savings: calculated.totals.annualSavingsUsd,
-      savings_percentage: calculated.totals.savingsPercentage,
-      committed_discount_pct: calculated.totals.committedDiscountPct,
-      committed_scenario_monthly_cost: calculated.totals.committedScenarioMonthlyCostUsd,
-      committed_scenario_savings: calculated.totals.committedScenarioAdditionalSavingsUsd,
-      savings_tier: calculated.savingsTier,
-      summary_breakdown: summaryBreakdown,
-      pricing_version: snapshot.pricingVersion,
-      is_public: params.isPublic,
-      has_unverified_models: calculated.hasUnverifiedModels,
-    })
-    .select(OWNER_REPORT_COLUMNS)
-    .single();
+  const reportPayload: Record<string, unknown> = {
+    public_id: publicId,
+    manage_token_hash: manageTokenHash,
+    title: params.title,
+    currency: "USD",
+    baseline_monthly_cost: calculated.totals.baselineMonthlyCostUsd,
+    optimized_monthly_cost: calculated.totals.optimizedMonthlyCostUsd,
+    monthly_savings: calculated.totals.monthlySavingsUsd,
+    annual_savings: calculated.totals.annualSavingsUsd,
+    savings_percentage: calculated.totals.savingsPercentage,
+    committed_discount_pct: calculated.totals.committedDiscountPct,
+    committed_scenario_monthly_cost: calculated.totals.committedScenarioMonthlyCostUsd,
+    committed_scenario_savings: calculated.totals.committedScenarioAdditionalSavingsUsd,
+    savings_tier: calculated.savingsTier,
+    summary_breakdown: summaryBreakdown,
+    pricing_version: snapshot.pricingVersion,
+    is_public: params.isPublic,
+    has_unverified_models: calculated.hasUnverifiedModels,
+  };
 
-  if (reportInsert.error || !reportInsert.data) {
-    throw new DatabaseUnavailableError("Unable to save report.");
-  }
-
-  const reportId = String(reportInsert.data.id);
   const workloadRowsToInsert = params.workloads.map((w, idx) => ({
-    report_id: reportId,
     sort_order: idx,
     workload_name: w.workloadName,
     provider: w.provider,
@@ -511,24 +508,19 @@ export async function createReportRecord(
     line_result: calculated.lines[idx] ?? {},
   }));
 
-  const workloadsInsert = await (client
-    .from("workloads")
-    .insert(workloadRowsToInsert) as unknown as Promise<DbResult<unknown>>);
+  // Single atomic PostgreSQL transaction via RPC (migration 0004).
+  // No compensating DELETE needed: any failure rolls back both report and workloads.
+  const rpcResult = await client.rpc("create_report_with_workloads", {
+    p_report: reportPayload,
+    p_workloads: workloadRowsToInsert,
+  });
 
-  if (workloadsInsert.error) {
-    // Best-effort cleanup so no orphaned report row remains
-    await client
-      .from("reports")
-      .delete()
-      .eq("id", reportId)
-      .eq("manage_token_hash", manageTokenHash)
-      .select("public_id")
-      .maybeSingle();
-    throw new DatabaseUnavailableError("Unable to save report workloads.");
+  if (rpcResult.error || !rpcResult.data) {
+    throw new DatabaseUnavailableError("Unable to save report atomically.");
   }
 
   return {
-    report: toOwnerReportDto(reportInsert.data, workloadRowsToInsert),
+    report: toOwnerReportDto(rpcResult.data, workloadRowsToInsert),
     rawManageToken,
   };
 }

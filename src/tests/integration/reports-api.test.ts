@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  canonicalizeJson,
+  computeSnapshotContentHash,
   deleteReportAsOwner,
   ensureImmutablePricingSnapshot,
   getAuthorizedReport,
@@ -84,6 +86,60 @@ function createMockDb(initial?: Partial<MockStore>) {
   }
 
   const client: ReportsDbClient = {
+    async rpc(fn, args) {
+      if (fn !== "create_report_with_workloads") {
+        return { data: null, error: { message: "unknown rpc" } };
+      }
+      // Simulate real Postgres transaction: stage report & workloads, roll back BOTH on any failure.
+      if (store.failNextTable === "reports" || store.failNextTable === "workloads") {
+        return {
+          data: null,
+          error: { code: "08006", message: "connection failure: password=secret" },
+        };
+      }
+      if (!Array.isArray(args.p_workloads) || args.p_workloads.length < 1 || args.p_workloads.length > 25) {
+        return { data: null, error: { code: "22023", message: "invalid workload count" } };
+      }
+      const now = new Date().toISOString();
+      const reportId = randomUUID();
+      const stagedReport: Record<string, unknown> = {
+        id: reportId,
+        created_at: now,
+        updated_at: now,
+        ...args.p_report,
+      };
+      const stagedWorkloads = args.p_workloads.map((w) => ({
+        id: randomUUID(),
+        report_id: reportId,
+        created_at: now,
+        ...w,
+      }));
+      store.reports.push(stagedReport);
+      store.workloads.push(...stagedWorkloads);
+      return {
+        data: {
+          public_id: stagedReport.public_id,
+          title: stagedReport.title,
+          currency: stagedReport.currency,
+          baseline_monthly_cost: stagedReport.baseline_monthly_cost,
+          optimized_monthly_cost: stagedReport.optimized_monthly_cost,
+          monthly_savings: stagedReport.monthly_savings,
+          annual_savings: stagedReport.annual_savings,
+          savings_percentage: stagedReport.savings_percentage,
+          committed_discount_pct: stagedReport.committed_discount_pct,
+          committed_scenario_monthly_cost: stagedReport.committed_scenario_monthly_cost,
+          committed_scenario_savings: stagedReport.committed_scenario_savings,
+          savings_tier: stagedReport.savings_tier,
+          summary_breakdown: stagedReport.summary_breakdown,
+          pricing_version: stagedReport.pricing_version,
+          is_public: stagedReport.is_public,
+          has_unverified_models: stagedReport.has_unverified_models,
+          created_at: stagedReport.created_at,
+          updated_at: stagedReport.updated_at,
+        },
+        error: null,
+      };
+    },
     from(table) {
       return {
         select(columns) {
@@ -238,6 +294,7 @@ function makeDeps(dbClient: ReportsDbClient | null) {
     dbClient,
     trustedSiteUrl: TRUSTED_SITE,
     createLimiter: new SlidingWindowRateLimiter(100, 60_000),
+    readLimiter: new SlidingWindowRateLimiter(100, 60_000),
     mutateLimiter: new SlidingWindowRateLimiter(100, 60_000),
     secureCookies: true,
   };
@@ -326,6 +383,82 @@ describe("Reports API & repository authorization (Phase 8)", () => {
     };
     await expect(
       ensureImmutablePricingSnapshot(client, drifted),
+    ).rejects.toBeInstanceOf(PricingSnapshotConflictError);
+
+    // Canonical JSON key-order determinism
+    expect(canonicalizeJson({ b: 1, a: { d: 2, c: 3 } })).toBe(
+      canonicalizeJson({ a: { c: 3, d: 2 }, b: 1 }),
+    );
+    expect(computeSnapshotContentHash(baseSnapshot)).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("handles concurrent 23505 pricing snapshot races safely (identical OK, drifted 409)", async () => {
+    const firstModel = MODEL_CATALOG[0]!;
+    const snapshot = {
+      pricingVersion: "2026-12-22-race",
+      currency: "USD" as const,
+      snapshotData: [firstModel],
+      verifiedAt: "2026-12-22",
+      status: "verified" as const,
+    };
+
+    // Case 1: Concurrent writer inserted IDENTICAL snapshot first → idempotent OK
+    const dbSame = createMockDb({
+      pricing_snapshots: [
+        {
+          pricing_version: snapshot.pricingVersion,
+          currency: snapshot.currency,
+          snapshot_data: snapshot.snapshotData,
+          verified_at: snapshot.verifiedAt,
+          status: snapshot.status,
+          content_hash: computeSnapshotContentHash(snapshot),
+        },
+      ],
+      forceRaceDuplicateOnSnapshot: true,
+    });
+    const hash = await ensureImmutablePricingSnapshot(dbSame.client, snapshot);
+    expect(hash).toBe(computeSnapshotContentHash(snapshot));
+
+    // Case 2: Concurrent writer inserted DRIFTED snapshot first → conflict error
+    const driftedModel = { ...firstModel, outputPricePer1M: "123.45" };
+    const dbDrift = createMockDb({
+      forceRaceDuplicateOnSnapshot: true,
+    });
+    // Force lookup to miss initially, then insert hits 23505, and recheck sees drifted row
+    let lookupCalls = 0;
+    const origFrom = dbDrift.client.from.bind(dbDrift.client);
+    dbDrift.client.from = (table) => {
+      const ops = origFrom(table);
+      if (table !== "pricing_snapshots") return ops;
+      const origSelect = ops.select.bind(ops);
+      return {
+        ...ops,
+        select(columns: string) {
+          const builder = origSelect(columns);
+          builder.maybeSingle = async () => {
+            lookupCalls += 1;
+            if (lookupCalls === 1) return { data: null, error: null };
+            return {
+              data: {
+                pricing_version: snapshot.pricingVersion,
+                currency: snapshot.currency,
+                snapshot_data: [driftedModel],
+                verified_at: snapshot.verifiedAt,
+                status: snapshot.status,
+                content_hash: computeSnapshotContentHash({
+                  ...snapshot,
+                  snapshotData: [driftedModel],
+                }),
+              },
+              error: null,
+            };
+          };
+          return builder;
+        },
+      };
+    };
+    await expect(
+      ensureImmutablePricingSnapshot(dbDrift.client, snapshot),
     ).rejects.toBeInstanceOf(PricingSnapshotConflictError);
   });
 
@@ -461,6 +594,22 @@ describe("Reports API & repository authorization (Phase 8)", () => {
     expect(publicJson.report.role).toBeUndefined();
     expect(publicJson.report.workloads[0].privateNotes).toBeUndefined();
 
+    // Public + Valid Owner Cookie → 200 full owner response (completes 6-cell access matrix)
+    const publicOwnerRes = await handleGetReport(
+      new Request(`${TRUSTED_SITE}/api/reports/${publicId}`, {
+        headers: { cookie: `tp_mgr_${publicId}=${ownerToken}` },
+      }),
+      publicId,
+      deps,
+    );
+    expect(publicOwnerRes.status).toBe(200);
+    const publicOwnerJson = await publicOwnerRes.json();
+    expect(publicOwnerJson.report.canManage).toBe(true);
+    expect(publicOwnerJson.report.isPublic).toBe(true);
+    expect(publicOwnerJson.report.workloads[0].privateNotes).toBe(
+      "SECRET-INTERNAL-NOTE-XYZ",
+    );
+
     // Cross-owner direct repo update/delete denied
     await expect(
       updateReportAsOwner(client, publicId, attackerToken, { title: "Hijacked" }),
@@ -556,7 +705,7 @@ describe("Reports API & repository authorization (Phase 8)", () => {
       ).status,
     ).toBe(503);
 
-    // Workloads insert failure rolls back orphaned reports row & never leaks DB secrets
+    // Atomic RPC failure rolls back BOTH report and workloads (0 orphans, no secrets leaked)
     store.failNextTable = "workloads";
     const failRes = await handleCreateReport(
       new Request(`${TRUSTED_SITE}/api/reports`, {
@@ -570,6 +719,7 @@ describe("Reports API & repository authorization (Phase 8)", () => {
     const failText = await failRes.text();
     expect(failText).not.toContain("password=secret");
     expect(store.reports).toHaveLength(0);
+    expect(store.workloads).toHaveLength(0);
 
     // Recovery after DB comes back
     store.failNextTable = null;
@@ -582,5 +732,34 @@ describe("Reports API & repository authorization (Phase 8)", () => {
       makeDeps(client),
     );
     expect(okRes.status).toBe(201);
+    const createdId = (await okRes.json()).report.publicId as string;
+
+    // GET rate limiting prevents unbounded scraping / egress drain
+    const tightReadDeps = {
+      ...makeDeps(client),
+      readLimiter: new SlidingWindowRateLimiter(1, 60_000),
+    };
+    expect(
+      (
+        await handleGetReport(
+          new Request(`${TRUSTED_SITE}/api/reports/${createdId}`, {
+            headers: { "x-forwarded-for": "203.0.113.10" },
+          }),
+          createdId,
+          tightReadDeps,
+        )
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await handleGetReport(
+          new Request(`${TRUSTED_SITE}/api/reports/${createdId}`, {
+            headers: { "x-forwarded-for": "203.0.113.10" },
+          }),
+          createdId,
+          tightReadDeps,
+        )
+      ).status,
+    ).toBe(429);
   });
 });

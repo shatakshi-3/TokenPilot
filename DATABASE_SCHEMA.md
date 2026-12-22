@@ -340,6 +340,14 @@ Preserves `0001_initial_schema.sql` and `0002_leads_disabled.sql` untouched whil
 2. **Phase 6 conditional-pricing columns on `public.workloads`:** Adds nullable, `CHECK`-bounded `max_input_tokens_per_request`, `long_context_request_share_pct`, `custom_input_price_per_1m`, and `custom_output_price_per_1m` so saved private reports round-trip accurately to `/analyze`.
 3. **Immutable `pricing_snapshots`:** Adds `content_hash` (SHA-256 hex) and a `BEFORE UPDATE` trigger (`prevent_pricing_snapshot_mutation()`) rejecting edits. Repository code uses `INSERT` (never overwriting `UPSERT`) and returns HTTP `409 pricing_snapshot_conflict` if an existing version drifts.
 4. **Defense-in-depth revocations:** Re-affirms `revoke all` on all tables and `public.public_reports` from `anon` and `authenticated`.
+5. **Re-run note:** The two `add constraint` statements in `0003` are not guarded by `IF NOT EXISTS` and will throw `duplicate_object` if `0003` is executed twice on the same DB.
+
+## 6B. Atomic Creation RPC (`0004_atomic_create_report_rpc.sql`)
+
+Replaces separate `reports.insert()` + `workloads.insert()` + compensating delete with a single PostgreSQL transaction via `public.create_report_with_workloads(p_report jsonb, p_workloads jsonb)`:
+- `SECURITY INVOKER`, `search_path = public, pg_temp`, `EXECUTE` granted **only** to `service_role` (revoked from `PUBLIC`, `anon`, `authenticated`).
+- Validates object/array types and `1..25` workload bounds, inserts report and all workloads atomically, and returns explicit non-sensitive JSONB (omitting `id` and `manage_token_hash`). Any error rolls back both inserts automatically.
+- **Verified locally (`2026-12-22`) on PostgreSQL 19.0 (PGlite 0.6.4 WASM):** `35/35` checks passed covering migrations `0001`–`0004`, legacy `is_public=true → false` conversion, default `false`, `trg_pricing_snapshots_immutable` `UPDATE` rejection (`P0001`), real transaction rollback (`0` orphaned reports/workloads on `23514` & `22023`), `anon`/`authenticated` `[42501]` denial on all tables/views/RPC, `service_role` `BYPASSRLS`, and `0004` idempotent re-run. (`create extension pgcrypto` is absent in PGlite core WASM; `gen_random_uuid()` is native in PG 13+. Hosted Supabase PostgREST remains pending user credentials.)
 
 ---
 

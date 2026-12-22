@@ -17,11 +17,30 @@ export interface CsrfCheckOptions {
   requireJsonContentType?: boolean;
 }
 
-function parseOrigin(raw: string | null): string | null {
-  if (!raw || raw === "null") return null;
+function parseExactOrigin(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "null") return null;
   try {
-    const parsed = new URL(raw);
+    const parsed = new URL(trimmed);
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password) return null;
+    // Origin header must be strictly scheme://host[:port] — no path, slash, query, or hash.
+    if (trimmed !== parsed.origin) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function parseRefererOrigin(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === "null") return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password) return null;
     return parsed.origin;
   } catch {
     return null;
@@ -29,7 +48,7 @@ function parseOrigin(raw: string | null): string | null {
 }
 
 export function getTrustedOrigin(configuredSiteUrl: string): string {
-  const origin = parseOrigin(configuredSiteUrl);
+  const origin = parseRefererOrigin(configuredSiteUrl);
   if (!origin) {
     throw new Error("Invalid trusted site URL configured for CSRF verification.");
   }
@@ -67,7 +86,7 @@ export function verifyCsrfRequest(
 
   const originHeader = request.headers.get("origin");
   if (originHeader !== null) {
-    const requestOrigin = parseOrigin(originHeader);
+    const requestOrigin = parseExactOrigin(originHeader);
     if (requestOrigin !== trustedOrigin) {
       return {
         ok: false,
@@ -81,7 +100,7 @@ export function verifyCsrfRequest(
 
   const refererHeader = request.headers.get("referer");
   if (refererHeader !== null) {
-    const refererOrigin = parseOrigin(refererHeader);
+    const refererOrigin = parseRefererOrigin(refererHeader);
     if (refererOrigin !== trustedOrigin) {
       return {
         ok: false,

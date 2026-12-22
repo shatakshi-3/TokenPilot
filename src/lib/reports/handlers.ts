@@ -34,12 +34,14 @@ import {
 } from "@/lib/validation/report";
 
 const CREATE_LIMITER = new SlidingWindowRateLimiter(20, 10 * 60 * 1000);
+const READ_LIMITER = new SlidingWindowRateLimiter(120, 10 * 60 * 1000);
 const MUTATE_LIMITER = new SlidingWindowRateLimiter(60, 10 * 60 * 1000);
 
 export interface ReportHandlerDeps {
   dbClient?: ReportsDbClient | null;
   trustedSiteUrl?: string;
   createLimiter?: SlidingWindowRateLimiter;
+  readLimiter?: SlidingWindowRateLimiter;
   mutateLimiter?: SlidingWindowRateLimiter;
   secureCookies?: boolean;
 }
@@ -193,6 +195,17 @@ export async function handleGetReport(
 ): Promise<Response> {
   if (!isValidPublicId(publicId)) {
     return jsonError(400, "invalid_id", "Invalid report identifier.");
+  }
+
+  const limiter = deps?.readLimiter ?? READ_LIMITER;
+  const limit = limiter.check(getClientIp(request));
+  if (!limit.allowed) {
+    return jsonError(
+      429,
+      "rate_limited",
+      "Too many report lookups. Please wait a moment and try again.",
+      { "Retry-After": String(limit.retryAfterSeconds) },
+    );
   }
 
   const client = await resolveDbClient(deps);
