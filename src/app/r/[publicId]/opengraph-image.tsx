@@ -52,19 +52,32 @@ export default async function OpenGraphImage({ params }: OgImageProps) {
             >
               T
             </div>
-            <span style={{ fontSize: "30px", fontWeight: 700 }}>
+            <div style={{ display: "flex", fontSize: "30px", fontWeight: 700 }}>
               TokenPilot
-            </span>
+            </div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div style={{ fontSize: "52px", fontWeight: 700, lineHeight: 1.15 }}>
+            <div
+              style={{
+                display: "flex",
+                fontSize: "52px",
+                fontWeight: 700,
+                lineHeight: 1.15,
+              }}
+            >
               LLM Cost Optimization Report
             </div>
-            <div style={{ fontSize: "26px", color: "#94a3b8" }}>
+            <div
+              style={{
+                display: "flex",
+                fontSize: "26px",
+                color: "#94a3b8",
+              }}
+            >
               Deterministic USD estimates · transparent pricing methodology
             </div>
           </div>
-          <div style={{ fontSize: "20px", color: "#64748b" }}>
+          <div style={{ display: "flex", fontSize: "20px", color: "#64748b" }}>
             This report is private or not publicly available.
           </div>
         </div>
@@ -77,6 +90,8 @@ export default async function OpenGraphImage({ params }: OgImageProps) {
       },
     );
   }
+
+  const workloadLabel = `${payload.workloadCount} workload${payload.workloadCount === 1 ? "" : "s"} · deterministic USD math`;
 
   return new ImageResponse(
     (
@@ -118,12 +133,13 @@ export default async function OpenGraphImage({ params }: OgImageProps) {
             >
               T
             </div>
-            <span style={{ fontSize: "28px", fontWeight: 700 }}>
+            <div style={{ display: "flex", fontSize: "28px", fontWeight: 700 }}>
               TokenPilot
-            </span>
+            </div>
           </div>
           <div
             style={{
+              display: "flex",
               fontSize: "18px",
               color: "#cbd5e1",
               backgroundColor: "#1e293b",
@@ -131,32 +147,53 @@ export default async function OpenGraphImage({ params }: OgImageProps) {
               borderRadius: "999px",
             }}
           >
-            Registry {payload.pricingVersion}
+            {`Registry ${payload.pricingVersion}`}
           </div>
         </div>
 
         {/* Title & Main Savings */}
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ fontSize: "34px", fontWeight: 600, color: "#cbd5e1" }}>
+          <div
+            style={{
+              display: "flex",
+              fontSize: "34px",
+              fontWeight: 600,
+              color: "#cbd5e1",
+            }}
+          >
             {payload.title}
           </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: "24px" }}>
-            <div style={{ fontSize: "76px", fontWeight: 800, color: "#34d399" }}>
-              {payload.monthlySavings}/mo
+          <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
+            <div
+              style={{
+                display: "flex",
+                fontSize: "72px",
+                fontWeight: 700,
+                color: "#34d399",
+              }}
+            >
+              {`${payload.monthlySavings}/mo`}
             </div>
-            <div style={{ fontSize: "32px", fontWeight: 600, color: "#6ee7b7" }}>
-              est. saved ({payload.savingsPct})
+            <div
+              style={{
+                display: "flex",
+                fontSize: "30px",
+                fontWeight: 600,
+                color: "#6ee7b7",
+              }}
+            >
+              {`est. saved (${payload.savingsPct})`}
             </div>
           </div>
-          <div style={{ display: "flex", gap: "40px", fontSize: "24px" }}>
+          <div style={{ display: "flex", gap: "36px", fontSize: "24px" }}>
             <div style={{ display: "flex", color: "#94a3b8" }}>
-              Baseline: {payload.baseline}/mo
+              {`Baseline: ${payload.baseline}/mo`}
             </div>
             <div style={{ display: "flex", color: "#e2e8f0" }}>
-              Optimized: {payload.optimized}/mo
+              {`Optimized: ${payload.optimized}/mo`}
             </div>
             <div style={{ display: "flex", color: "#94a3b8" }}>
-              Annual est.: {payload.annualSavings}/yr
+              {`Annual est.: ${payload.annualSavings}/yr`}
             </div>
           </div>
         </div>
@@ -172,11 +209,10 @@ export default async function OpenGraphImage({ params }: OgImageProps) {
             paddingTop: "20px",
           }}
         >
-          <span>
-            {payload.workloadCount} workload
-            {payload.workloadCount === 1 ? "" : "s"} · deterministic USD math
-          </span>
-          <span>Estimated projection — not an invoice or guarantee</span>
+          <div style={{ display: "flex" }}>{workloadLabel}</div>
+          <div style={{ display: "flex" }}>
+            Estimated projection — not an invoice or guarantee
+          </div>
         </div>
       </div>
     ),
