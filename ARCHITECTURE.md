@@ -1,7 +1,7 @@
 # TokenPilot — System Architecture
 
-**Document Version:** 1.0.0 (Phase 1 — Pending User Approval)  
-**Last Updated:** 2026-12-19  
+**Document Version:** 1.1.0 (Phase 12 — Implemented & Verified)  
+**Last Updated:** 2026-12-22  
 **Currency:** USD (`$`) exclusively for MVP  
 **External Paid LLM API Budget:** Strictly **$0** (no paid LLM keys in repo, env, or production)  
 **Deployment Separation:** Personal non-commercial prototype on **Vercel Hobby** vs. future commercially eligible hosting
@@ -279,8 +279,14 @@ All routes return consistent JSON errors (`{ error: { code, message } }`) — ne
   - **Recovery limitation:** Clearing browser cookies, switching devices, or using incognito mode permanently prevents owner modification/deletion of that report (no user accounts in MVP).
 - **SSRF Protection on Ollama Adapter:** `OLLAMA_BASE_URL` is parsed with `new URL()` and rejected unless hostname is strictly `127.0.0.1`, `localhost`, or `::1` and protocol is `http:` or `https:`.
 - **Rate Limiting:** Best-effort per-IP sliding window limiter in memory (bounded map size to avoid memory exhaustion). Documented as per-warm-instance on serverless Vercel Hobby; distributed Redis recommended when scaling commercially.
-- **Security Headers (`next.config.ts`):** `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`, strict Content Security Policy compatible with Next.js & inline styles, and `X-Robots-Tag: noindex, nofollow` on `/r/[publicId]` during non-commercial prototype mode.
+- **Security Headers (`next.config.ts`):** Enforced `Content-Security-Policy` (no `'unsafe-eval'` in prod; dev-only for HMR), prod-only `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy`, and `X-Robots-Tag: noindex, nofollow` on `/r/[publicId]`.
 - **Safe Error Handling:** Centralized error mapper strips Postgres/Zod/network internals and logs only safe error codes without user text, notes, cookies, or emails.
+
+### Implemented Hardening Updates (Phases 8–11)
+- **Atomic Persistence (`0004_atomic_create_report_rpc.sql`):** Report + workloads inserts execute inside a single PostgreSQL transaction via `SECURITY INVOKER` RPC `create_report_with_workloads` (`EXECUTE` granted solely to `service_role`). `supabase-server.ts` applies a `6,000 ms` `AbortSignal.timeout` wrapper.
+- **Strict Public Share Route (`/r/[publicId]`):** Calls `getPublicReportOnly()` exclusively, sends true **HTTP `404`** (`notFound()`, no streaming `loading.tsx` boundary) for private/missing/deleted/invalid IDs, and serves dynamic `next/og` PNG cards (`public, max-age=300` for public; `no-store` generic PNG fallback for non-public states).
+- **Client/Server Export Split & Lazy Charts:** Client-safe export DTO lives in `src/lib/export/types.ts` (zero `server-only`/DB imports); `SpendCharts` (Recharts) lazy-loads via `next/dynamic` (`ssr: false`) on `/results`.
+- **Bounded Rate Limiting & Intake CSRF:** `SlidingWindowRateLimiter` enforces strict FIFO/LRU `maxEntries=1000` even for active keys and prefers `x-vercel-forwarded-for`; `POST /api/intake` validates CSRF, `Content-Type`, and UTF-8 byte length.
 
 ---
 

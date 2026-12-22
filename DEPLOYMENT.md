@@ -1,75 +1,148 @@
-# TokenPilot — Deployment & Activation Guide (Phase 0 Draft)
+# TokenPilot — Deployment & Operations Guide
 
-**Document Version:** 0.1.0 (Phase 0 Alignment Draft — Finalized in Phase 12)  
-**Last Updated:** 2026-12-19
+**Document Version:** 1.0.0 (Phase 12 — Final)  
+**Last Updated:** 2026-12-22  
+**Budget Target:** Strictly ₹0 / $0 (no credit card, no custom domain, no paid APIs)
 
-> **CRITICAL RESTRICTION — Vercel Hobby Plan:**  
-> Vercel Hobby is strictly limited to **personal, non-commercial use**. TokenPilot deployed on Vercel Hobby is a **non-commercial prototype / assignment demonstration only**. Lead capture, `leads` table writes, transactional email, and live Meterline sales conversion **must remain disabled** on Vercel Hobby.
-
----
-
-## 1. Environment Matrix
-
-| Feature / Config | Vercel Hobby (Prototype — Current Target) | Commercially Eligible Host (Future Activation) |
-| :--- | :--- | :--- |
-| Hosting Tier | Vercel Hobby (`*.vercel.app`, ₹0) | Vercel Pro or other commercially eligible host |
-| Custom Domain | None (free subdomain) | Required (e.g., for Resend external email delivery) |
-| `ENABLE_ILLUSTRATIVE_COMMITTED_SCENARIO` | `true` (math scenario only) | `true` |
-| `ENABLE_METERLINE_CTA` | **`false`** (no promo CTA / no sales banner) | `true` (live CTA) |
-| `ENABLE_LEAD_CAPTURE` | **`false`** (no PII/sales leads collected) | `true` |
-| `ENABLE_TRANSACTIONAL_EMAIL` | **`false`** (no email sent) | `true` |
-| `ENABLE_AI_INTAKE` | **`false`** (manual input primary; Ollama local dev only) | Optional (local/env) |
-| `NEXT_PUBLIC_APP_MODE` | `prototype` | `production` |
-| Public Shareable Reports (`/r/[id]`) | **Enabled** (PII-stripped + dynamic OG image) | Enabled |
-| Supabase `leads` table | Migration authored; **not active/written to** | Active with RLS + backups |
+> **CRITICAL — Vercel Hobby Non-Commercial Restriction:**  
+> Vercel Hobby is restricted exclusively to **personal, non-commercial use**. Deploy TokenPilot there only as a prototype, learning project, or assignment demonstration. Keep `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, and `ENABLE_AI_INTAKE=false`. Do **not** collect live leads or personal data on Hobby.
 
 ---
 
-## 2. Prototype Deployment Environment Variables (Vercel Hobby)
+## 1. Prerequisites & Supported Versions
 
-Set in Vercel Project Settings → Environment Variables (never commit real secrets):
+- **Node.js:** `22.x` LTS (CI baseline in `.github/workflows/ci.yml`) or `24.x` (local dev verified on `v24.14.0`).
+- **npm:** `10+` (local verified on `11.9.0`).
+- **Optional (Report Persistence & Public Share Links):** Free [Supabase](https://supabase.com/) project (no credit card required).
+- **Optional (Local Dev AI Intake Only):** Local [Ollama](https://ollama.com/) binary (`ENABLE_AI_INTAKE=true` on dev workstation only; never required in production).
+- **Hosting (Prototype):** Free GitHub account + Vercel Hobby plan (`*.vercel.app` subdomain).
+
+---
+
+## 2. Local Development Setup
 
 ```bash
-# Prototype mode & feature flags (keep commercial features OFF on Hobby)
-NEXT_PUBLIC_APP_MODE=prototype
-NEXT_PUBLIC_SITE_URL=https://<your-project>.vercel.app
-ENABLE_ILLUSTRATIVE_COMMITTED_SCENARIO=true
-ENABLE_METERLINE_CTA=false
-ENABLE_LEAD_CAPTURE=false
-ENABLE_TRANSACTIONAL_EMAIL=false
-ENABLE_AI_INTAKE=false
-
-# Configurable thresholds / illustrative assumptions
-METERLINE_SAVINGS_THRESHOLD_USD=1000
-LOW_SAVINGS_THRESHOLD_USD=50
-METERLINE_DISCOUNT_PCT=20
-
-# Optional Supabase Free (for shareable public report URLs)
-NEXT_PUBLIC_SUPABASE_URL=<optional-supabase-project-url>
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<optional-supabase-anon-key>
-SUPABASE_SERVICE_ROLE_KEY=<optional-server-only-key>
+git clone https://github.com/shatakshi-3/TokenPilot.git
+cd TokenPilot
+npm ci
+cp .env.example .env.local
+# Default .env.local runs completely offline with USD calculations, charts, and exports.
+npm run dev
 ```
 
-> If Supabase variables are omitted or the Free project is paused after 7 days of inactivity, TokenPilot still runs locally with analysis, dashboard, download, print, and copy working seamlessly.
+Open `http://localhost:3000`. Verify health endpoint:
+
+```bash
+curl -s http://localhost:3000/api/health
+```
 
 ---
 
-## 3. Activating Commercial / Lead-Generation Features (Non-Hobby Hosting Only)
+## 3. Environment Variable Reference
 
-Do **not** enable these steps on Vercel Hobby. Complete this checklist only after migrating to a commercially eligible hosting plan:
+All variables are validated once server-side via Zod in [env.ts](file:///Users/shatakshidubey/Documents/TokenPilot/src/lib/config/env.ts). Never commit `.env` or `.env.local`; [.env.example](file:///Users/shatakshidubey/Documents/TokenPilot/.env.example) holds placeholders only.
 
-1. **Migrate hosting:** Deploy the repository to a commercially eligible plan (e.g., Vercel Pro, Fly.io, Render, or self-hosted container) and attach a verified business domain.
-2. **Provision Supabase commercial-ready setup:** Upgrade to a plan with automated backups and no 7-day inactivity pause (e.g., Supabase Pro); apply all migrations including the `leads` table and verify RLS policies deny unauthenticated public reads.
-3. **Configure privacy & legal:** Publish real Privacy Policy, Terms of Service, consent copy, data retention policy, and verified company contact details (replacing prototype placeholders).
-4. **Configure transactional email (Resend):**
-   - Add and verify DNS records (`SPF`, `DKIM`, `DMARC`) for your sending domain in Resend.
-   - Set server-only env vars: `RESEND_API_KEY`, `EMAIL_FROM=reports@yourdomain.com`.
-   - Set `ENABLE_TRANSACTIONAL_EMAIL=true`.
-5. **Enable lead capture:**
-   - Configure distributed IP rate limiting (e.g., Redis) for `/api/leads` and `/api/intake`.
-   - Set `ENABLE_LEAD_CAPTURE=true` and `NEXT_PUBLIC_APP_MODE=production`.
-   - Verify end-to-end: submit test lead → verify row in `leads` → verify report link email arrives → verify public `/r/[publicId]` strips email & company name.
-6. **Enable bounded AI intake (optional):**
-   - External paid LLM API budget is strictly **`$0`** on this repository. On commercial hosting, keep `ENABLE_AI_INTAKE=false` unless the operator explicitly authorizes and budgets an LLM provider key with strict provider-level billing caps and server-side rate limiting.
-   - Confirm fallback works when AI intake is disabled or times out.
-7. **Run post-activation verification:** Lighthouse mobile check (Perf ≥ 85, A11y ≥ 90, Best Practices ≥ 90), security checklist, and verify no secrets leak into client bundles.
+| Variable | Required? | Default / Safe Value | Exposure | Purpose |
+| :--- | :---: | :--- | :--- | :--- |
+| `NEXT_PUBLIC_APP_MODE` | Optional | `prototype` | Public | Shows non-commercial prototype banner when `prototype`. |
+| `NEXT_PUBLIC_SITE_URL` | **Required in prod** | `http://localhost:3000` | Public | **Critical:** Trusted origin for CSRF checks, canonical/OG URLs, and `metadataBase`. Must match exact deployed origin (e.g., `https://your-app.vercel.app`) — otherwise `POST`/`PATCH`/`DELETE /api/reports` return `403 csrf_rejected`. |
+| `ENABLE_ILLUSTRATIVE_COMMITTED_SCENARIO` | Optional | `true` | Public flag | Displays labeled 20% illustrative committed-capacity math card (no promo CTA). |
+| `ENABLE_METERLINE_CTA` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (disables promotional CTAs). |
+| `ENABLE_LEAD_CAPTURE` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (no lead PII collected). |
+| `ENABLE_TRANSACTIONAL_EMAIL` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (Resend inactive). |
+| `ENABLE_AI_INTAKE` | Optional | **`false`** | Public flag | Keeps `POST /api/intake` returning `503 ai_unavailable` in production (`$0` paid LLM budget). |
+| `METERLINE_SAVINGS_THRESHOLD_USD` | Optional | `1000` | Public | High-savings classification threshold (`>` USD/mo). |
+| `LOW_SAVINGS_THRESHOLD_USD` | Optional | `50` | Public | Honest low-savings threshold (`<` USD/mo). |
+| `METERLINE_DISCOUNT_PCT` | Optional | `20` | Public | Illustrative committed-capacity discount percentage (`0..90`). |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional (DB) | Unset | Public | Supabase project URL (`https://<ref>.supabase.co`). If omitted, app degrades cleanly to offline mode. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional (DB) | Unset | Public | Kept for reference; direct `anon` access is revoked by RLS. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional (DB) | Unset | **Server-only** | Used strictly inside [supabase-server.ts](file:///Users/shatakshidubey/Documents/TokenPilot/src/lib/db/supabase-server.ts) (`server-only`). **Never** expose to client bundles or Git. |
+| `OLLAMA_BASE_URL` | Optional (dev) | `http://127.0.0.1:11434` | Server-only | Strictly loopback-validated (`127.0.0.1`, `localhost`, `::1`); credentials rejected. |
+| `OLLAMA_MODEL` | Optional (dev) | `llama3.2:3b` | Server-only | Local Ollama model tag. |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Disabled on Hobby | Unset | **Server-only** | Commercial hosting only; external sending requires verified domain. |
+
+---
+
+## 4. Supabase Free Setup & Migration Order
+
+> **Verification Status:** Migrations `0001`–`0004`, atomic RPC rollback, immutability trigger, and role grants were **verified locally** (`35/35` checks) on **PostgreSQL 19.0 (PGlite 0.6.4 WASM)**. Execution against a **hosted Supabase Free project** remains an **outstanding deployment gate** pending real credentials.
+
+1. Create a free Supabase project at [supabase.com](https://supabase.com/) (no credit card).
+2. In **SQL Editor**, apply migrations in **exact order**:
+   1. [0001_initial_schema.sql](file:///Users/shatakshidubey/Documents/TokenPilot/supabase/migrations/0001_initial_schema.sql) — creates `pgcrypto` extension (standard on hosted Supabase), `pricing_snapshots`, `reports`, `workloads`, `public_reports` (`security_invoker = true`), RLS, and revocations.
+   2. [0002_leads_disabled.sql](file:///Users/shatakshidubey/Documents/TokenPilot/supabase/migrations/0002_leads_disabled.sql) — **optional on Hobby**; creates default-deny `leads` table (do **not** write to it on Vercel Hobby).
+   3. [0003_phase8_report_hardening.sql](file:///Users/shatakshidubey/Documents/TokenPilot/supabase/migrations/0003_phase8_report_hardening.sql) — flips legacy `is_public = true` rows to `false`, sets default `false`, adds Phase 6 `workloads` columns, adds `content_hash` + `trg_pricing_snapshots_immutable`. **One-time migration warning:** two `ADD CONSTRAINT` statements are unguarded and fail with `[42710]` if re-run.
+   4. [0004_atomic_create_report_rpc.sql](file:///Users/shatakshidubey/Documents/TokenPilot/supabase/migrations/0004_atomic_create_report_rpc.sql) — creates `SECURITY INVOKER` RPC `public.create_report_with_workloads(p_report jsonb, p_workloads jsonb)` (safe to re-run via `create or replace function`).
+3. Confirm database expectations:
+   - `EXECUTE` on `create_report_with_workloads` revoked from `PUBLIC`, `anon`, `authenticated`; granted **only** to `service_role`.
+   - `anon` and `authenticated` receive `permission denied [42501]` on all tables, `public_reports`, and the RPC.
+   - `service_role` bypasses RLS (`BYPASSRLS`) — server-side authorization in [reports-repo.ts](file:///Users/shatakshidubey/Documents/TokenPilot/src/lib/db/reports-repo.ts) is the primary boundary.
+4. Copy `Project URL` → `NEXT_PUBLIC_SUPABASE_URL` and `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` into Vercel Project Settings → Environment Variables (Server-only / Encrypted).
+
+---
+
+## 5. Vercel Hobby Deployment (Non-Commercial Prototype)
+
+1. Import `https://github.com/shatakshi-3/TokenPilot` into Vercel Hobby (free `*.vercel.app` subdomain — do **not** attach a paid domain or enable paid add-ons/usage).
+2. Framework preset: **Next.js** (Build Command: `npm run build`, Install Command: `npm ci`).
+3. Set environment variables from Section 3 — **especially** `NEXT_PUBLIC_SITE_URL=https://<your-assigned-project>.vercel.app`.
+4. Deploy. Verify:
+   - `GET https://<app>.vercel.app/api/health` returns `200` with `meterlinePromoCta: false`, `leadCapture: false`, `transactionalEmail: false`, `aiIntake: false`.
+   - `curl -I https://<app>.vercel.app/` shows `content-security-policy`, `strict-transport-security`, `x-content-type-options: nosniff`, `x-frame-options: DENY`.
+   - `GET /r/bad!` returns HTTP `404` and `x-robots-tag: noindex, nofollow`.
+   - `/analyze` → add workload → `/results` → Recharts render + Markdown/JSON/Copy/Print work cleanly without DB.
+   - If Supabase is configured, run the **Hosted Supabase Smoke Checklist** (Section 6).
+
+---
+
+## 6. Verification Commands & Hosted Supabase Checklist
+
+**Local pre-deploy gate (verified):**
+```bash
+npm run lint
+npm run typecheck
+npm test
+rm -rf .next && npm run build
+npm run test:e2e
+npm audit
+```
+
+**Hosted Supabase smoke checklist *(pending real credentials — NOT yet verified)*:**
+1. Create a private report via `POST /api/reports` → confirm `201`, `HttpOnly; SameSite=Lax; Secure` cookie, `isPublic: false`, and both `reports` + `workloads` rows persisted.
+2. Confirm `anon` REST query to `/rest/v1/reports` and `/rest/v1/public_reports` fails (`401`/`403` permission denied).
+3. `GET /r/<publicId>` without cookie returns `404`.
+4. `PATCH` with owner cookie sets `isPublic: true` → `GET /r/<publicId>` returns `200` with sanitized DTO and `opengraph-image` returns PNG (`max-age=300`).
+5. `PATCH` back to `isPublic: false` → `GET /r/<publicId>` immediately returns `404` and `opengraph-image` returns generic PNG (`no-store`).
+6. `DELETE` with owner cookie deletes report + cascaded workloads and clears cookie (`Max-Age=0`).
+7. Confirm `public.pricing_snapshots` rejects direct `UPDATE` via trigger exception (`[P0001]`).
+
+---
+
+## 7. Security, Privacy & Caching Notes
+
+- **CSP & HSTS ([next.config.ts](file:///Users/shatakshidubey/Documents/TokenPilot/next.config.ts)):** Enforced CSP (`default-src 'self'`, no `'unsafe-eval'` in prod; dev-only for HMR); HSTS enabled only in production (`max-age=31536000; includeSubDomains`).
+- **Cookies & Tokens:** `tp_mgr_<publicId>`, 256-bit CSPRNG, SHA-256 hex stored in Postgres, `timingSafeEqual` verification, `HttpOnly; SameSite=Lax; Path=/api/reports/<publicId>; Secure`. Clearing cookies permanently forfeits owner edit/delete access.
+- **Rate Limiting:** In-memory sliding window (`POST` `20/10m`, `PATCH`/`DELETE` `60/10m`, `GET` `120/10m`, `intake` `10/10m`) with strict FIFO/LRU `maxEntries=1000` cap. Prefers `x-vercel-forwarded-for` → `x-real-ip` → `x-forwarded-for`. **Best-effort per warm serverless instance only** (not globally distributed).
+- **OG Image Caching:** Public OG PNGs use `Cache-Control: public, max-age=300, s-maxage=300`; private/error fallbacks use `no-store`. Social platforms (X/Slack/Discord) may retain cached previews briefly after revoking a public report.
+
+---
+
+## 8. Rollback, Recovery & Troubleshooting
+
+- **Rollback app deployment:** In Vercel Dashboard → Deployments → select last known good deployment → **Promote to Production** (or `git revert <commit>` + push to `main`).
+- **Rollback DB:** Migrations `0001`–`0004` are additive. Do **not** drop tables on live data without a manual SQL export (`pg_dump` via Supabase connection string — Free tier has no automated daily backups).
+- **`403 csrf_rejected` on Save/Update/Delete:** Check `NEXT_PUBLIC_SITE_URL` matches the exact browser origin (scheme + host + port, no trailing slash differences).
+- **`503 database_unavailable` / Slow Saves:** Supabase Free auto-pauses after **7 days of inactivity**. Unpause in Supabase Dashboard. `supabase-server.ts` enforces a `6,000 ms` `AbortSignal.timeout` so paused DB wake-ups fail fast instead of hanging.
+- **`409 pricing_snapshot_conflict`:** Published prices in `src/lib/pricing/catalog.ts` changed without bumping `PRICING_REGISTRY_VERSION`. Bump the version string before deploying changed prices.
+- **`[42710] already exists` running `0003`:** Expected if `0003` was already applied once; skip re-running `0003`.
+
+---
+
+## 9. Activating Commercial Features (Non-Hobby Hosting Only)
+
+Do **not** perform these steps on Vercel Hobby:
+1. Migrate to commercially eligible hosting (e.g., Vercel Pro / Fly.io / AWS) + verified domain.
+2. Upgrade Supabase to Pro (automated backups, no 7-day pause, PITR) and apply `0002_leads_disabled.sql`.
+3. Add distributed Redis rate limiting and verify Resend SPF/DKIM/DMARC records.
+4. Publish finalized legal Terms, Privacy Policy, and company contact details.
+5. Flip `NEXT_PUBLIC_APP_MODE=production`, `ENABLE_METERLINE_CTA=true`, `ENABLE_LEAD_CAPTURE=true`, `ENABLE_TRANSACTIONAL_EMAIL=true`.

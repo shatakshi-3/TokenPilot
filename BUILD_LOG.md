@@ -97,3 +97,8 @@
 - **Commit 2 (`94a57e4`):** Lazy-loaded `SpendCharts` via `next/dynamic` (`ssr: false`), matched `!hydrated` empty-state skeleton height (`PERF-01`), added `src/app/icon.svg`, fixed footer contrast, and added `as="h2"` on `CardTitle` (`A11Y-01`).
 - **Commit 3:** Expanded Playwright E2E (`6/6` passing incl. CSP/HSTS headers, `/icon.svg`, keyboard `Tab` focus), added `.github/workflows/ci.yml`, `TEST_PLAN.md`, `TESTS.md`, and `QA_REPORT.md`.
 - **Verified:** `npm test` (`13` files, `87/87`), `typecheck` (`0` errors), `lint` (`0` errors/warnings), `build` (`12/12` static + dynamic routes), `test:e2e` (`6/6` Chromium), `npm audit` (`0` vulns), `.next/static/` secret scan (`0` matches). Mobile Lighthouse: `/` (`100/96/100/100`), `/analyze` (`100/100/96/100`), `/results` (`100/100/96/100`, LCP `0.8 s`, CLS `0.032` — up from `80`, LCP `5.0 s`).
+
+### Phase 12 — Deployment & Final Documentation (`2026-12-22`)
+- **Confirmed CI:** GitHub Actions run `#1` (`51000489917` on `ee11ec2`) completed with `conclusion: "success"`.
+- **Finalized root docs:** `DEPLOYMENT.md`, `README.md`, `ARCHITECTURE.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md` (honest blank template — 0/3 user-conducted interviews yet, never AI-fabricated), `RETRO.md`, and `CHANGELOG.md`.
+- **Remaining deployment gates:** Hosted Supabase Free project verification (`0001`–`0004` live run + `pgcrypto` + PostgREST RPC round-trip) and Vercel Hobby import remain pending user credentials/deployment. Commit history spans 3 distinct calendar days (`2026-12-19`, `2026-12-21`, `2026-12-22`).
