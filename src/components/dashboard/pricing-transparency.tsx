@@ -43,7 +43,7 @@ export function PricingTransparency({ report }: PricingTransparencyProps) {
             </Badge>
             <Badge variant="neutral">Currency: USD ($)</Badge>
           </div>
-          <CardTitle id="pricing-transparency-heading" className="pt-1 text-base">
+          <CardTitle as="h2" id="pricing-transparency-heading" className="pt-1 text-base">
             Pricing Transparency, Sources &amp; Disclaimers
           </CardTitle>
           <CardDescription className="text-xs">

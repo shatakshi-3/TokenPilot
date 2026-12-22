@@ -294,7 +294,7 @@ export function SaveReportPanel({
     <Card className="border-border" data-testid="save-report-panel">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-lg">
+          <CardTitle as="h2" className="flex items-center gap-2 text-lg">
             <Database className="h-5 w-5 text-primary" aria-hidden="true" />
             Save &amp; Manage Reports
           </CardTitle>

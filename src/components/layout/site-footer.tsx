@@ -70,7 +70,7 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <span className="text-xs text-muted-foreground/80">
+                <span className="text-xs text-muted-foreground">
                   Contact: not configured (prototype)
                 </span>
               </li>

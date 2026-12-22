@@ -235,7 +235,7 @@ describe("Results Dashboard Components (Phase 7)", () => {
     ).toBeGreaterThanOrEqual(1);
   });
 
-  it("supports keyboard-accessible chart grouping toggle and exposes non-double-counted lever rules", () => {
+  it("supports keyboard-accessible chart grouping toggle and exposes non-double-counted lever rules", async () => {
     const opus = MODEL_CATALOG.find((m) => m.id === "anthropic/claude-opus-5.5")!;
     // Restrict registry to Anthropic Opus 5.5 so Step 1 stays on Anthropic to verify Stacked (verified) badge
     const report = calculateReport(
@@ -297,7 +297,7 @@ describe("Results Dashboard Components (Phase 7)", () => {
     cleanup();
     render(<ResultsDashboard flags={HOBBY_FLAGS} />);
 
-    const modelBtn = screen.getByRole("button", { name: /^Model$/i });
+    const modelBtn = await screen.findByRole("button", { name: /^Model$/i });
     const providerBtn = screen.getByRole("button", { name: /^Provider$/i });
     expect(providerBtn).toHaveAttribute("aria-pressed", "true");
     expect(modelBtn).toHaveAttribute("aria-pressed", "false");

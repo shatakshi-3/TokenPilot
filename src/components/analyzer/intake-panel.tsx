@@ -206,7 +206,7 @@ export function IntakePanel({ aiIntakeEnabled, onConfirmLines }: IntakePanelProp
           </Badge>
           <Badge variant="assumption">Review required before calculating</Badge>
         </div>
-        <CardTitle className="pt-1 text-lg">
+        <CardTitle as="h2" className="pt-1 text-lg">
           Plain-English Workload Intake
         </CardTitle>
         <CardDescription>

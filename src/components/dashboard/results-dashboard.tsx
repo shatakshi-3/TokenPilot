@@ -1,19 +1,41 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AlertCircle, ArrowLeft, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ExecutiveSummary } from "@/components/dashboard/executive-summary";
-import { SpendCharts } from "@/components/dashboard/spend-charts";
 import { LeverBreakdown } from "@/components/dashboard/lever-breakdown";
 import { WorkloadRecommendations } from "@/components/dashboard/workload-recommendations";
 import { PricingTransparency } from "@/components/dashboard/pricing-transparency";
 import { SaveReportPanel } from "@/components/dashboard/save-report-panel";
 import { ExportActions } from "@/components/reports/export-actions";
 import { portfolioReportToExportData } from "@/lib/export/types";
+
+// Lazy-load Recharts so empty/initial /results avoids downloading the ~130 KB gz chart bundle upfront.
+const SpendCharts = dynamic(
+  () => import("@/components/dashboard/spend-charts").then((m) => m.SpendCharts),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Loading spend charts"
+        className="grid gap-4 lg:grid-cols-2"
+      >
+        {[1, 2, 3, 4].map((n) => (
+          <div
+            key={n}
+            className="h-[340px] animate-pulse rounded-xl border border-border bg-surface-muted"
+          />
+        ))}
+      </div>
+    ),
+  },
+);
 import { calculateReport, type PortfolioReport } from "@/lib/cost-engine";
 import { MODEL_CATALOG } from "@/lib/pricing/catalog";
 import type { PublicFeatureFlags } from "@/lib/config/public-flags";
@@ -67,23 +89,20 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
 
   if (!hydrated) {
     return (
-      <div
+      <Card
         role="status"
         aria-live="polite"
-        className="space-y-4 py-8"
+        className="min-h-[168px] border-dashed border-border-strong bg-surface-muted"
       >
-        <p className="text-sm text-muted-foreground">
-          Loading saved workload draft from your browser…
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div
-              key={n}
-              className="h-28 animate-pulse rounded-xl border border-border bg-surface-muted"
-            />
-          ))}
-        </div>
-      </div>
+        <CardHeader>
+          <CardTitle as="h2" className="text-muted-foreground">
+            Loading saved workload draft…
+          </CardTitle>
+          <CardDescription>
+            Reading local browser draft. No placeholder savings are shown.
+          </CardDescription>
+        </CardHeader>
+      </Card>
     );
   }
 
@@ -92,7 +111,7 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
     return (
       <Card role="alert" className="border-red-200 bg-danger-bg/40">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-danger">
+          <CardTitle as="h2" className="flex items-center gap-2 text-danger">
             <AlertCircle className="h-5 w-5" aria-hidden="true" />
             Unable to load dashboard results
           </CardTitle>
@@ -114,9 +133,9 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
 
   if (snapshot.workloads.length === 0 || !calculation.report) {
     return (
-      <Card className="border-dashed border-border-strong bg-surface-muted">
+      <Card className="min-h-[168px] border-dashed border-border-strong bg-surface-muted">
         <CardHeader>
-          <CardTitle>No workloads to analyze yet</CardTitle>
+          <CardTitle as="h2">No workloads to analyze yet</CardTitle>
           <CardDescription>
             Add at least one AI workload line in the Workload Analyzer to see
             deterministic USD costs, Recharts breakdowns, and model

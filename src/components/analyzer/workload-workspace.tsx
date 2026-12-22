@@ -194,7 +194,7 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-lg">Your AI Workload Lines</CardTitle>
+            <CardTitle as="h2" className="text-lg">Your AI Workload Lines</CardTitle>
             <CardDescription>
               Add every distinct model call pattern (e.g., support chat, nightly
               summarisation, ticket tagging) for a complete analysis.
@@ -333,7 +333,7 @@ export function WorkloadWorkspace({ aiIntakeEnabled = false }: WorkloadWorkspace
       {showForm ? (
         <Card className="border-border-strong">
           <CardHeader>
-            <CardTitle className="text-lg">
+            <CardTitle as="h2" className="text-lg">
               {editingLine ? `Edit: ${editingLine.workloadName}` : "Add Workload Line"}
             </CardTitle>
             <CardDescription>
