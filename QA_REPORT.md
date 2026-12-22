@@ -51,10 +51,16 @@ All three routes meet or exceed every target (`Perf ≥ 85`, `A11y ≥ 90`, `BP 
 
 ---
 
-## 4. Known Untested Integrations & Remaining Risks
-- **Hosted Supabase Free DB:** Local PostgreSQL 19.0 (PGlite) passed `35/35` checks and PostgREST HTTP stub passed `18/18` checks; live hosted Supabase execution (`pgcrypto`, Supavisor pooling, PostgREST RPC HTTP round-trip) remains pending user credentials.
+## 4. Live Hosted Supabase Verification & Remaining Risks
+- **Live Hosted Supabase Integration (`2026-12-22` — `12/12` checks passed, distinct from local mocked Vitest/Playwright runs):** After the user applied `0001`–`0004` to their hosted Supabase Free project and configured `.env.local` (no code, migration, commit, or push changes made), live verification against production `next start` passed `12/12` checks:
+  1. `.env.local` safe inspection (Hobby flags `false`) & valid Supabase URL/service-role config.
+  2. `npm test` (`87/87`), `typecheck` (`0`), `lint` (`0`), `next build` (`12/12` static + dynamic routes).
+  3. Local `next start` health check (`databaseConfigured: true`), `POST /api/reports` (`201`, `$400.00` baseline, `isPublic: false`, scoped `HttpOnly; SameSite=Lax; Secure` cookie).
+  4. Direct `supabase-js` verification of persisted `public.reports` + `public.workloads` rows.
+  5. Private access (`404` unauth API/wrong cookie/`/r/[publicId]`, `200` owner API), public sharing (`PATCH` → `200` API, `/r/[publicId]` `200`, `45,776` B PNG OG), revocation (`PATCH { isPublic: false }` → `404` page, `no-store` OG), `DELETE` (`401` without cookie, `200` + `Max-Age=0` with cookie), zero exposure of `rawToken`/`manage_token_hash`/internal UUID/`privateNotes`, verified test-row cleanup (`0` rows left), and `503 database_unavailable` + safe `/r` fallback on blank Supabase env.
+  *(Note: Does not constitute commercial production readiness; live Vercel Hobby deployment still requires verification once deployed.)*
 - **Live local Ollama binary:** Not installed locally; mocked `fetch` tests cover validation/timeouts/errors.
 - **Resend email / `leads` table / Meterline promo CTA:** Intentionally disabled on Vercel Hobby.
-- **GitHub Actions CI (`.github/workflows/ci.yml`):** Authored locally; first real cloud execution occurs upon pushing to GitHub.
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** Run `#1` (`51000489917` on `ee11ec2`) passed (`success`); run `#2` (`51065889499` on `9d901d3`) was queued at last check.
 - **In-memory rate limiting:** Strict memory cap now enforced per warm instance, but not globally distributed across serverless instances.
 - **Minor polish items:** One remaining `color-contrast` item on `/` (`A11y 96`), Chrome DevTools `inspector-issues` notice on `/analyze` and `/results` (`BP 96`), and `eslint@9.39.5` pinned for `eslint-config-next`.

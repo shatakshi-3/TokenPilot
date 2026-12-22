@@ -65,7 +65,10 @@ All variables are validated once server-side via Zod in [env.ts](file:///Users/s
 
 ## 4. Supabase Free Setup & Migration Order
 
-> **Verification Status:** Migrations `0001`–`0004`, atomic RPC rollback, immutability trigger, and role grants were **verified locally** (`35/35` checks) on **PostgreSQL 19.0 (PGlite 0.6.4 WASM)**. Execution against a **hosted Supabase Free project** remains an **outstanding deployment gate** pending real credentials.
+> **Verification Status (`2026-12-22`):**
+> - **Local PostgreSQL (`35/35`):** Migrations `0001`–`0004`, atomic RPC rollback, immutability trigger, and role grants verified locally on **PostgreSQL 19.0 (PGlite 0.6.4 WASM)**.
+> - **Hosted Supabase Free (`12/12` live integration checks passed `2026-12-22`):** Migrations `0001`–`0004` executed in the user's Supabase project; live local `next start` verified `POST /api/reports` (`201`, `$400.00`, `is_public: false`, `HttpOnly` cookie), direct DB rows (`reports` + `workloads`), public sharing (`/r/[publicId]` + `45,776` B PNG OG), private `404` & post-revocation `no-store`, `PATCH`/`DELETE` cookie auth (`401` without / `200` with), zero private/token/ID exposure, `503` offline fallback, and verified test-row cleanup (`0` rows left).
+> - **Remaining Gate:** Live Vercel Hobby deployment (`*.vercel.app`) verification is still pending (not yet deployed to Vercel; this prototype is not a commercial production deployment).
 
 1. Create a free Supabase project at [supabase.com](https://supabase.com/) (no credit card).
 2. In **SQL Editor**, apply migrations in **exact order**:
@@ -107,14 +110,19 @@ npm run test:e2e
 npm audit
 ```
 
-**Hosted Supabase smoke checklist *(pending real credentials — NOT yet verified)*:**
-1. Create a private report via `POST /api/reports` → confirm `201`, `HttpOnly; SameSite=Lax; Secure` cookie, `isPublic: false`, and both `reports` + `workloads` rows persisted.
-2. Confirm `anon` REST query to `/rest/v1/reports` and `/rest/v1/public_reports` fails (`401`/`403` permission denied).
-3. `GET /r/<publicId>` without cookie returns `404`.
-4. `PATCH` with owner cookie sets `isPublic: true` → `GET /r/<publicId>` returns `200` with sanitized DTO and `opengraph-image` returns PNG (`max-age=300`).
-5. `PATCH` back to `isPublic: false` → `GET /r/<publicId>` immediately returns `404` and `opengraph-image` returns generic PNG (`no-store`).
-6. `DELETE` with owner cookie deletes report + cascaded workloads and clears cookie (`Max-Age=0`).
-7. Confirm `public.pricing_snapshots` rejects direct `UPDATE` via trigger exception (`[P0001]`).
+**Hosted Supabase local integration verification (`12/12` passed on `2026-12-22`):**
+Verified locally via `next start` against the hosted Supabase Free project (test data deleted cleanly; `0` rows remaining; no commits/pushes made):
+1. `.env.local` safe inspection + `NEXT_PUBLIC_SUPABASE_URL` & `SUPABASE_SERVICE_ROLE_KEY` configured (`Hobby` flags `false`).
+2. `npm test` (`87/87`), `typecheck` (`0` errors), `lint` (`0` errors/warnings), `next build` (`12/12` static + dynamic routes).
+3. `POST /api/reports` → `201`, `isPublic: false`, `$400.00` baseline, scoped `HttpOnly; SameSite=Lax; Secure` cookie.
+4. Direct `supabase-js` query confirmed `public.reports` (`2026-12-21-v4`) and `public.workloads` (`Support Triage`) rows existed.
+5. Private `404` enforcement: unauth API `404`, wrong cookie `404`, `/r/[publicId]` `404`, owner API `200`.
+6. Public sharing (`PATCH { isPublic: true }` → `200`): unauth API `200`, `/r/[publicId]` `200`, OG `200` PNG (`45,776` B).
+7. Revocation (`PATCH { isPublic: false }` → `200`): `/r/[publicId]` immediately `404`, OG `no-store`.
+8. `DELETE` (`401` without cookie, `200` + `Max-Age=0` with cookie) + `0` rows left in Supabase.
+9. Secret/PII/internal-ID protection verified across API & public HTML; database-unavailable `503` + safe `/r` fallback verified on isolated `next start`.
+
+*(Still verify on Vercel Hobby after deploying: `/api/health`, live `https://<app>.vercel.app` headers, and a quick live save/delete smoke check; direct `anon` REST curl and direct `pricing_snapshots` `UPDATE` trigger were verified on local PostgreSQL 19.0 PGlite, not repeated via raw SQL on hosted Supabase.)*
 
 ---
 
