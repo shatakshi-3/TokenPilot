@@ -49,7 +49,7 @@ All variables are validated once server-side via Zod in [env.ts](file:///Users/s
 | `ENABLE_ILLUSTRATIVE_COMMITTED_SCENARIO` | Optional | `true` | Public flag | Displays labeled 20% illustrative committed-capacity math card (no promo CTA). |
 | `ENABLE_METERLINE_CTA` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (disables promotional CTAs). |
 | `ENABLE_LEAD_CAPTURE` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (no lead PII collected). |
-| `ENABLE_TRANSACTIONAL_EMAIL` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (Resend inactive). |
+| `ENABLE_TRANSACTIONAL_EMAIL` | Optional | **`false`** | Public flag | Must remain `false` on Vercel Hobby (Brevo transactional email disabled). |
 | `ENABLE_AI_INTAKE` | Optional | **`false`** | Public flag | Keeps `POST /api/intake` returning `503 ai_unavailable` in production (`$0` paid LLM budget). |
 | `METERLINE_SAVINGS_THRESHOLD_USD` | Optional | `1000` | Public | High-savings classification threshold (`>` USD/mo). |
 | `LOW_SAVINGS_THRESHOLD_USD` | Optional | `50` | Public | Honest low-savings threshold (`<` USD/mo). |
@@ -59,7 +59,11 @@ All variables are validated once server-side via Zod in [env.ts](file:///Users/s
 | `SUPABASE_SERVICE_ROLE_KEY` | Optional (DB) | Unset | **Server-only** | Used strictly inside [supabase-server.ts](file:///Users/shatakshidubey/Documents/TokenPilot/src/lib/db/supabase-server.ts) (`server-only`). **Never** expose to client bundles or Git. |
 | `OLLAMA_BASE_URL` | Optional (dev) | `http://127.0.0.1:11434` | Server-only | Strictly loopback-validated (`127.0.0.1`, `localhost`, `::1`); credentials rejected. |
 | `OLLAMA_MODEL` | Optional (dev) | `llama3.2:3b` | Server-only | Local Ollama model tag. |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Disabled on Hobby | Unset | **Server-only** | Commercial hosting only; external sending requires verified domain. |
+| `BREVO_API_KEY` | Optional (Email) | Unset | **Server-only** | Brevo v3 SMTP API key for `POST /api/reports/[publicId]/email` when `ENABLE_TRANSACTIONAL_EMAIL=true`. |
+| `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` | Optional (Email) | Unset / `TokenPilot` | **Server-only** | Verified sender address and display name; client requests cannot override the sender. |
+| `EMAIL_TEST_RECIPIENT` | Optional (Test mode) | Unset | **Server-only** | When set, restricts email sending strictly to this test inbox and labels emails `[TokenPilot Test]`. |
+
+> **Email Verification Status:** Automated unit tests mock Brevo `POST https://api.brevo.com/v3/smtp/email` responses. Live Brevo API acceptance (`201`) and actual inbox delivery remain unverified until `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `EMAIL_TEST_RECIPIENT`, and `ENABLE_TRANSACTIONAL_EMAIL=true` are configured and tested against a real inbox.
 
 ---
 

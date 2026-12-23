@@ -37,6 +37,7 @@ Copy [.env.example](file:///Users/shatakshidubey/Documents/TokenPilot/.env.examp
 - `NEXT_PUBLIC_APP_MODE` (`prototype`) & `NEXT_PUBLIC_SITE_URL` (`http://localhost:3000` locally; **exact HTTPS origin required in production** for CSRF & OG URLs)
 - Hobby-safe flags (all default `false`): `ENABLE_METERLINE_CTA`, `ENABLE_LEAD_CAPTURE`, `ENABLE_TRANSACTIONAL_EMAIL`, `ENABLE_AI_INTAKE`
 - Optional Supabase Free persistence: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only)
+- Optional Brevo transactional email (disabled by default; `ENABLE_TRANSACTIONAL_EMAIL=false`): `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `EMAIL_TEST_RECIPIENT` (server-only; automated tests mock Brevo API calls — live API acceptance and inbox delivery require explicit Brevo credentials and test-inbox verification)
 
 See [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) for the complete reference.
 

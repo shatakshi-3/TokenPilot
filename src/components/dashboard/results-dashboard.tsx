@@ -227,6 +227,7 @@ export function ResultsDashboard({ flags }: ResultsDashboardProps) {
 
       <SaveReportPanel
         databaseConfigured={flags.databaseConfigured}
+        transactionalEmailEnabled={flags.transactionalEmailEnabled}
         workloads={snapshot.workloads}
       />
     </div>

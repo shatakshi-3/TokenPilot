@@ -37,9 +37,10 @@ Phase 10 identified **9 prioritized defects / readiness gaps** (`3 Medium`, `6 L
 - **CSRF:** `/api/reports` (`POST`) and `/api/reports/[publicId]` (`PATCH`/`DELETE`) validate `Origin` / `Referer` / `Sec-Fetch-Site` strictly against `NEXT_PUBLIC_SITE_URL` (ignoring `Host` / `X-Forwarded-Host`), reject `Origin: null`, embedded userinfo, paths on `Origin`, `cross-site`, and non-JSON `POST`/`PATCH` (`415`).
 - **Public Report Exposure:** `/r/[publicId]` uses `getPublicReportOnly()` exclusively, returns true HTTP `404` on private/missing/deleted/invalid reports, sends `X-Robots-Tag: noindex, nofollow` + `robots: noindex, nofollow, nocache`, and serves generic `no-store` OG PNGs for non-public states. Public-to-private transitions take effect immediately on both page and OG endpoints.
 - **Secrets & Logging Scan:**
-  - `.next/static/` scan for `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `manage_token_hash`: **0 matches**.
+  - `.next/static/` scan for `SUPABASE_SERVICE_ROLE_KEY`, `BREVO_API_KEY`, `manage_token_hash`: **0 matches**.
   - `src/` scan for `console.log`, `console.error`, `console.warn`, `dangerouslySetInnerHTML`, `innerHTML`, `eval(`, `new Function`, `SELECT *`: **0 matches**.
   - Tracked env/key files: `.env.example` only (placeholders).
+- **Transactional Email (`POST /api/reports/[publicId]/email`):** Gated behind `ENABLE_TRANSACTIONAL_EMAIL=false`; requires valid `manage_token` owner cookie, strict `NEXT_PUBLIC_SITE_URL` CSRF + `application/json`, per-IP rate limiting (5 req / 10 min), `2_048`-byte body limit, `8_000` ms timeout, server-side `isPublic === true` check immediately before sending, HTML-escaped public-only content (no tokens, internal IDs, or private notes), server-locked sender, and `EMAIL_TEST_RECIPIENT` restriction in test mode. Brevo errors are mapped to generic browser-safe messages without exposing API keys or upstream payloads.
 - **Hobby Flags & Zero-Budget Compliance:** `ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, `ENABLE_AI_INTAKE=false` default safely to `false`. External paid LLM API budget remains strictly **`$0`**.
 
 ---

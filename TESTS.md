@@ -17,6 +17,9 @@
 | 11 | `src/tests/components/dashboard.test.tsx` | Empty/error/corrupted/blocked `localStorage` states, KPI totals & Meterline isolation, zero-savings state, partial pricing & unqualified caveats, async lazy-loaded `SpendCharts` keyboard toggle | 7 |
 | 12 | `src/tests/components/save-report-panel.test.tsx` | Offline DB fallback, private-by-default save with non-secret `localStorage` index, `PATCH` public toggle showing `Open Share Link` / `Copy Link`, inline delete confirmation | 3 |
 | 13 | `src/tests/components/shared-report.test.tsx` | `SharedReportView` sanitization & disclaimers (no promo CTA / no email form), `UnavailableReportState` (`not_found` & `database_unavailable`), `ExportActions` (MD/JSON/Print/Copy) | 3 |
-| 14 | `e2e/smoke.spec.ts` (Playwright × 2 viewports) | Full `/results → /analyze → /results` flow with lazy Recharts SVGs, conservation equation, draft persistence, unavailable pricing; `/r/bad!` HTTP `404` + `noindex` + generic PNG `no-store`; CSP/HSTS headers, `/icon.svg`, keyboard `Tab` focus | 6 |
+| 14 | `src/tests/unit/brevo-email.test.ts` | Mocked Brevo API acceptance, missing key, invalid/injection email, private report/missing/unauth rejection, CSRF, rate limit, Brevo 400/401/429/5xx, timeout, feature flag, `EMAIL_TEST_RECIPIENT` test mode, zero secret/PII leakage | 11 |
+| 15 | `e2e/smoke.spec.ts` (Playwright × 2 viewports) | Full `/results → /analyze → /results` flow with lazy Recharts SVGs, conservation equation, draft persistence, unavailable pricing; `/r/bad!` HTTP `404` + `noindex` + generic PNG `no-store`; CSP/HSTS headers, `/icon.svg`, keyboard `Tab` focus | 6 |
 
-**Total Automated Tests:** `87` Vitest + `6` Playwright E2E = **`93` automated tests**.
+**Total Automated Tests:** `98` Vitest + `6` Playwright E2E = **`104` automated tests**.
+
+> **Note on Transactional Email Tests:** `brevo-email.test.ts` exercises mocked Brevo HTTP calls (`fetchImpl`). Live Brevo API acceptance and real inbox delivery are not tested by the automated suite.

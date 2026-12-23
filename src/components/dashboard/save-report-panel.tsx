@@ -12,7 +12,9 @@ import {
   Globe,
   Loader2,
   Lock,
+  Mail,
   Save,
+  Send,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -34,11 +36,13 @@ import {
   upsertSavedReportEntry,
 } from "@/lib/storage/saved-reports";
 import { writeDraftWorkloads } from "@/lib/storage/draft";
+import { sendReportEmailRequestSchema } from "@/lib/validation/email";
 import type { WorkloadLineInput } from "@/lib/validation/workload";
 import type { SavedReportIndexEntry } from "@/lib/validation/report";
 
 interface SaveReportPanelProps {
   databaseConfigured: boolean;
+  transactionalEmailEnabled?: boolean;
   workloads: ReadonlyArray<WorkloadLineInput>;
 }
 
@@ -63,6 +67,7 @@ interface OwnerApiWorkload {
 
 export function SaveReportPanel({
   databaseConfigured,
+  transactionalEmailEnabled = false,
   workloads,
 }: SaveReportPanelProps) {
   const savedReports = useSyncExternalStore(
@@ -84,6 +89,9 @@ export function SaveReportPanel({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
+  const [emailTargetId, setEmailTargetId] = useState<string | null>(null);
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
 
   async function handleCopyShareLink(publicId: string) {
     const shareUrl = `${window.location.origin}/r/${publicId}`;
@@ -282,11 +290,73 @@ export function SaveReportPanel({
 
       removeSavedReportEntry(entry.publicId);
       setConfirmDeleteId(null);
+      if (emailTargetId === entry.publicId) {
+        setEmailTargetId(null);
+        setRecipientEmail("");
+      }
       setStatusMessage(`Deleted report "${entry.title}".`);
     } catch {
       setErrorMessage("Network error while deleting report.");
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleSendEmail(
+    e: React.FormEvent,
+    entry: SavedReportIndexEntry,
+  ) {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    if (!entry.isPublic) {
+      setErrorMessage(
+        "Only public reports can be emailed. Make this report public first so the recipient can open the link.",
+      );
+      return;
+    }
+
+    const parsed = sendReportEmailRequestSchema.safeParse({ recipientEmail });
+    if (!parsed.success) {
+      setErrorMessage(
+        parsed.error.issues[0]?.message ??
+          "Please enter a valid recipient email address.",
+      );
+      return;
+    }
+
+    setSendingEmailId(entry.publicId);
+    try {
+      const response = await fetch(`/api/reports/${entry.publicId}/email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientEmail: parsed.data.recipientEmail }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        accepted?: boolean;
+        message?: string;
+        error?: { message?: string };
+      } | null;
+
+      if (!response.ok || !payload?.accepted) {
+        setErrorMessage(
+          payload?.error?.message ??
+            "Could not send report email. Please verify your settings and try again.",
+        );
+        return;
+      }
+
+      setEmailTargetId(null);
+      setRecipientEmail("");
+      setStatusMessage(
+        payload.message ??
+          "Email request accepted by Brevo. Inbox delivery is not guaranteed until received.",
+      );
+    } catch {
+      setErrorMessage("Network error while requesting report email.");
+    } finally {
+      setSendingEmailId(null);
     }
   }
 
@@ -404,11 +474,14 @@ export function SaveReportPanel({
               {savedReports.map((entry) => {
                 const isBusy = busyId === entry.publicId;
                 const confirming = confirmDeleteId === entry.publicId;
+                const isEmailOpen = emailTargetId === entry.publicId && entry.isPublic;
+                const isSendingEmail = sendingEmailId === entry.publicId;
                 return (
                   <li
                     key={entry.publicId}
-                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface-muted p-3 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 rounded-lg border border-border bg-surface-muted p-3"
                   >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate text-sm font-medium text-navy">
@@ -460,6 +533,23 @@ export function SaveReportPanel({
                             )}
                             {copiedShareId === entry.publicId ? "Copied" : "Copy Link"}
                           </Button>
+                          {databaseConfigured && transactionalEmailEnabled ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={isBusy || isSendingEmail}
+                              onClick={() => {
+                                setErrorMessage(null);
+                                setEmailTargetId(
+                                  isEmailOpen ? null : entry.publicId,
+                                );
+                              }}
+                            >
+                              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                              Email Link
+                            </Button>
+                          ) : null}
                         </>
                       ) : null}
                       {databaseConfigured ? (
@@ -527,6 +617,67 @@ export function SaveReportPanel({
                         </Button>
                       )}
                     </div>
+                    </div>
+                    {isEmailOpen ? (
+                      <form
+                        onSubmit={(e) => handleSendEmail(e, entry)}
+                        noValidate
+                        className="flex flex-col gap-2.5 border-t border-border pt-3 sm:flex-row sm:items-end"
+                      >
+                        <div className="flex-1 space-y-1">
+                          <Label
+                            htmlFor={`email-recipient-${entry.publicId}`}
+                            className="text-xs"
+                          >
+                            Recipient email (public report link only)
+                          </Label>
+                          <Input
+                            id={`email-recipient-${entry.publicId}`}
+                            type="email"
+                            value={recipientEmail}
+                            onChange={(e) => setRecipientEmail(e.target.value)}
+                            placeholder="colleague@company.com"
+                            disabled={isSendingEmail}
+                          />
+                          <p className="text-[11px] text-muted-foreground">
+                            Emailed reports are public and accessible to anyone
+                            with the link (private notes and management tokens
+                            are never included).
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={isSendingEmail}
+                          >
+                            {isSendingEmail ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                Sending…
+                              </>
+                            ) : (
+                              <>
+                                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                                Send Email
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isSendingEmail}
+                            onClick={() => {
+                              setEmailTargetId(null);
+                              setRecipientEmail("");
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </form>
+                    ) : null}
                   </li>
                 );
               })}
