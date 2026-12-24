@@ -4,8 +4,6 @@
 
 TokenPilot is a deterministic AI/LLM cost optimization platform built for developers, startup founders, CTOs, and AI product teams. It analyzes workload token volumes and latency/quality constraints across 18 models (6 providers × 3 tiers), computes baseline and sequential non-double-counted savings in USD, and produces interactive dashboards, downloadable reports, shareable public links, and transactional report-link emails.
 
-> **Submission Scope Note:** Meterline promotional CTAs and lead-generation capture are intentionally excluded from this project submission and remain disabled (`ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`).
-
 ---
 
 ## Demo Video

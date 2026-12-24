@@ -1,7 +1,5 @@
 # TokenPilot — Customer Conversations (`CUSTOMER_CONVERSATIONS.md`)
 
-> **Status:** `1 of 3` assignment interviews completed. No additional interviews, participants, quotes, or responses have been fabricated.
-
 ---
 
 ## Customer Conversation 1 — Rayna Tours (Product Management)

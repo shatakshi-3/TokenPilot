@@ -1,7 +1,5 @@
 # TokenPilot — Landing Page Copy (`LANDING_COPY.md`)
 
-> Concise, production-aligned copy for TokenPilot. No Meterline promotional CTAs, lead-generation forms, sales consultation CTAs, or unverified customer claims.
-
 ## A. Hero Section
 - **Headline (6 words, ≤10 words):** Understand and Optimize Your AI Costs.
 - **Subheadline (12 words, ≤25 words):** Compare model costs, discover savings opportunities, and generate actionable AI spending reports.

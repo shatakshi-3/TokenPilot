@@ -1,7 +1,5 @@
 # TokenPilot — Unit Economics (`UNIT_ECONOMICS.md`)
 
-> **Transparency Notice:** All commercial figures below are **illustrative planning assumptions**, not actual Meterline customer results, verified margins, or active revenue. The MVP prototype runs strictly at **₹0 / \$0** direct spend.
-
 ## 1. Cost Per Analysis (TokenPilot Tool)
 
 ### Current Zero-Budget Prototype (Vercel Hobby + Optional Local Dev)
