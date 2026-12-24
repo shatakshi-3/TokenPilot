@@ -1,8 +1,39 @@
-# TokenPilot
+# TokenPilot — AI/LLM Cost Optimization Platform
 
-**TokenPilot** is a deterministic AI/LLM cost optimization platform that helps founders, CTOs, and developers calculate current API spend, evaluate safer model downgrades, routing, prompt caching, and batch discounts without double-counting, and export or share sanitized cost reports. Every calculation runs in pure TypeScript with `decimal.js` and an 18-model official USD pricing registry — strictly **$0 external paid LLM APIs**.
+**[Live Demo](https://token-pilot-blue.vercel.app/)** · **[GitHub Repository](https://github.com/shatakshi-3/TokenPilot)** · **Demo Video:** *Pending (not yet recorded; placeholder only)*
 
-> **Status:** Personal, non-commercial prototype designed for Vercel Hobby (`ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`, `ENABLE_TRANSACTIONAL_EMAIL=false`, `ENABLE_AI_INTAKE=false`). Hosted Supabase verification is pending live project credentials.
+TokenPilot is a deterministic AI/LLM cost optimization platform built for developers, startup founders, CTOs, and AI product teams. It analyzes workload token volumes and latency/quality constraints across 18 models (6 providers × 3 tiers), computes baseline and sequential non-double-counted savings in USD, and produces interactive dashboards, downloadable reports, shareable public links, and transactional report-link emails.
+
+> **Submission Scope Note:** Meterline promotional CTAs and lead-generation capture are intentionally excluded from this project submission and remain disabled (`ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`).
+
+---
+
+## Core Features
+
+- **AI Workload Cost Analysis (`/analyze`):** Multi-workload entry with Zod v4 validation, per-request long-context fields, caching/batching inputs, custom USD overrides, and `localStorage` draft persistence.
+- **Deterministic Optimization & Savings Engine:** Exact `decimal.js` USD calculations across 18 verified models (`openai`, `anthropic`, `google`, `mistral`, `deepseek`, `groq`), enforcing sequential non-double-counting and provider-gated cache/batch stacking.
+- **Interactive Results Dashboard & Charts (`/results`):** Executive KPI summary, lazy-loaded Recharts visualizations, top 3 quality-eligible model recommendations per workload, conditional pricing caveats, and pricing source links.
+- **Report Downloads & Exports:** One-click Markdown (`.md`) and JSON (`.json`) downloads, print layout, and clipboard summary copy.
+- **Database Persistence & Shareable Reports (`/r/[publicId]`):** Supabase PostgreSQL persistence via atomic single-transaction RPC (`0004`), scoped `HttpOnly` cookie ownership, strict HTTP `404` on private reports, `noindex` metadata, and dynamic `1200×630` Open Graph PNGs.
+- **Transactional Report Emails (`POST /api/reports/[publicId]/email`):** Brevo v3 SMTP API integration allowing authenticated report owners to email public report summaries and links with `EMAIL_TEST_RECIPIENT` test-mode support.
+
+---
+
+## Screenshots
+
+### Landing Page (`/`)
+![TokenPilot Landing Page](docs/screenshots/landing.jpg)
+
+### Workload Analyzer (`/analyze`)
+![TokenPilot Workload Analyzer](docs/screenshots/analyzer.jpg)
+
+### Results Dashboard (`/results`)
+![TokenPilot Results Summary](docs/screenshots/results-summary.jpg)
+
+![TokenPilot Cost Breakdown Charts](docs/screenshots/results-charts.jpg)
+
+### Save, Share & Email Controls (`/results`)
+![TokenPilot Save, Share and Email Controls](docs/screenshots/save-and-email.jpg)
 
 ---
 
@@ -11,57 +42,70 @@
 ```bash
 git clone https://github.com/shatakshi-3/TokenPilot.git
 cd TokenPilot
-npm ci
+npm install
 cp .env.example .env.local
+```
+
+Run locally in development mode:
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`. TokenPilot works **100% offline** (no database, no paid AI API, no Ollama, no email required) with local browser drafts, Recharts visualizations, and Markdown/JSON/Print/Copy exports.
+Run verification and production build:
 
-## Screenshots & Demo
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm audit
+npm run build
+npm run start
+```
 
-- **Live prototype URL:** *Not deployed yet — see [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) for Vercel Hobby setup.*
-- **Preview:** Verified locally via Playwright Chromium at `1280×800` desktop & `375×812` mobile (`0` horizontal overflow, `0` console errors) and rendered `next/og` `1200×630` PNG share cards.
+Deploy to Vercel: connect the GitHub repository in Vercel, configure the environment variables below for Production (`NEXT_PUBLIC_SITE_URL=https://token-pilot-blue.vercel.app`), and deploy. See [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) for Supabase migration steps (`0001`–`0004`).
 
-## Core Capabilities
-
-- **Multi-Line Workload Analyzer (`/analyze`):** 6 providers × 3 tiers (18 official USD models), per-request long-context distribution (`maxInputTokensPerRequest`), DeepSeek UTC peak/off-peak guards, custom USD price overrides, CRUD + duplicate, `localStorage` draft persistence, and optional dev-only local Ollama extraction (`ENABLE_AI_INTAKE=false` in prod).
-- **Deterministic Cost Engine (`src/lib/cost-engine/`):** Pure TypeScript + `decimal.js`, sequential non-double-counting pipeline (model downgrade/routing → prompt caching → provider-gated batch stacking), strict conservation invariant (`baseline − savings = optimized`), and isolated illustrative 20% committed-capacity scenario.
-- **Results Dashboard (`/results`):** KPI cards, lazy-loaded Recharts visualizations (`Perf 100`, `A11y 100` mobile Lighthouse), top 3 model options per line, qualification caveats, pricing transparency, and offline Markdown/JSON/Print/Copy exports.
-- **Private Persistence & Public Shareable Reports (`/r/[publicId]`):** Optional Supabase PostgreSQL persistence via atomic single-transaction RPC (`0004`), 256-bit CSPRNG `HttpOnly` cookie ownership, strict HTTP `404` on private/missing/deleted/invalid share URLs, `noindex` metadata, and dynamic `next/og` `1200×630` PNG cards.
+---
 
 ## Environment Variables
 
-Copy [.env.example](file:///Users/shatakshidubey/Documents/TokenPilot/.env.example) to `.env.local`. Core variables:
+> Configure the environment variables using your own values. Never commit secrets or `.env.local`.
 
-- `NEXT_PUBLIC_APP_MODE` (`prototype`) & `NEXT_PUBLIC_SITE_URL` (`http://localhost:3000` locally; **exact HTTPS origin required in production** for CSRF & OG URLs)
-- Hobby-safe flags (all default `false`): `ENABLE_METERLINE_CTA`, `ENABLE_LEAD_CAPTURE`, `ENABLE_TRANSACTIONAL_EMAIL`, `ENABLE_AI_INTAKE`
-- Optional Supabase Free persistence: `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-only)
-- Optional Brevo transactional email (disabled by default; `ENABLE_TRANSACTIONAL_EMAIL=false`): `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `BREVO_SENDER_NAME`, `EMAIL_TEST_RECIPIENT` (server-only; automated tests mock Brevo API calls — live API acceptance and inbox delivery require explicit Brevo credentials and test-inbox verification)
+| Variable | Scope | Purpose |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_APP_MODE` | Public | Application mode (`prototype`) |
+| `NEXT_PUBLIC_SITE_URL` | Public | Exact origin for CSRF checks, canonical URLs, and OG metadata (`https://token-pilot-blue.vercel.app` in production) |
+| `ENABLE_ILLUSTRATIVE_COMMITTED_SCENARIO` | Public flag | Controls visibility of the clearly labeled illustrative 20% scenario |
+| `ENABLE_METERLINE_CTA` | Public flag | Keep `false` (Meterline promo CTAs excluded from submission) |
+| `ENABLE_LEAD_CAPTURE` | Public flag | Keep `false` (lead capture excluded from submission) |
+| `ENABLE_TRANSACTIONAL_EMAIL` | Public flag | Enables `POST /api/reports/[publicId]/email` (`false` by default) |
+| `ENABLE_AI_INTAKE` | Public flag | Enables optional local dev-only Ollama extraction (`false` in production) |
+| `METERLINE_SAVINGS_THRESHOLD_USD` | Public | High-savings threshold (`1000`) |
+| `LOW_SAVINGS_THRESHOLD_USD` | Public | Low-savings threshold (`50`) |
+| `METERLINE_DISCOUNT_PCT` | Public | Illustrative discount percentage (`20`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL for report persistence |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Supabase anon key (direct `anon` table access revoked by RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Server-only** | Supabase service-role key used strictly in server repository code |
+| `BREVO_API_KEY` | **Server-only** | Brevo v3 SMTP API key for transactional report emails |
+| `BREVO_SENDER_EMAIL` | **Server-only** | Verified sender email address for Brevo |
+| `BREVO_SENDER_NAME` | **Server-only** | Sender display name (defaults to `TokenPilot`) |
+| `EMAIL_TEST_RECIPIENT` | **Server-only** | Optional test-mode restriction limiting sends to a single verified inbox |
+| `OLLAMA_BASE_URL` | **Server-only** | Optional local loopback Ollama URL (`127.0.0.1` / `localhost` / `::1`) |
+| `OLLAMA_MODEL` | **Server-only** | Optional local Ollama model tag |
 
-See [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) for the complete reference.
+---
 
-## Key Architectural Decisions & Trade-Offs
+## Architecture & Engineering Decisions
 
-1. **Deterministic TypeScript + `decimal.js` over LLM math:** Guarantees reproducible, zero-hallucination financial estimates at `$0` API spend, at the cost of explicit manual maintenance when provider prices change (`PRICING_SOURCES.md`).
-2. **Sequential non-double-counting pipeline + conservative stacking:** Applies caching/batch only on the chosen post-Step-1 model and blocks unverified cache+batch stacking (only Anthropic is `true`; Groq is `false`; others `'unverified'`). Produces more conservative estimates than naive calculators, preventing impossible `>100%` savings claims.
-3. **Scoped `HttpOnly` `manage_token` cookies without user accounts:** Enables zero-login report ownership revocation (`SHA-256` + `timingSafeEqual`, `Path=/api/reports/<publicId>`) without building auth; trade-off is permanent loss of edit/delete access if cookies are cleared.
-4. **Strict HTTP `404` on `/r/[publicId]` for private reports:** Prevents existence oracles and avoids widening cookie paths or sending management cookies to SSR pages; trade-off is owners load private reports via `/results → Saved Reports → Load`.
-5. **Single-transaction PostgreSQL RPC (`create_report_with_workloads`) + immutable snapshots:** Eliminates orphaned report rows from two-step PostgREST inserts and blocks silent historical price drift via SHA-256 `content_hash` + `BEFORE UPDATE` trigger; trade-off is deploying SQL migrations `0001`–`0004` before enabling persistence.
+1. **Deterministic TypeScript + `decimal.js` over LLM math:** Guarantees reproducible, zero-hallucination financial estimates at `$0` paid AI API spend, trading automated price scraping for explicit verified updates in [PRICING_SOURCES.md](file:///Users/shatakshidubey/Documents/TokenPilot/PRICING_SOURCES.md).
+2. **Sequential non-double-counting pipeline + conservative stacking:** Applies caching and batching only on the Step-1 selected model and blocks unverified cache+batch stacking (only Anthropic is `true`; Groq is `false`; others `'unverified'`), preventing inflated `>100%` savings claims.
+3. **Scoped `HttpOnly` `manage_token` cookies without user accounts:** Enables zero-login report ownership (`SHA-256` + `timingSafeEqual`, `Path=/api/reports/<publicId>`) without auth friction; trade-off is permanent loss of edit/delete control if browser cookies are cleared.
+4. **Strict HTTP `404` on `/r/[publicId]` for private reports:** Prevents existence oracles and avoids widening cookie paths to SSR pages; owners access private reports via `/results → Saved Reports → Load`.
+5. **Single-transaction PostgreSQL RPC (`create_report_with_workloads`) + Brevo test-mode isolation:** Eliminates orphaned report rows from two-step PostgREST inserts, preserves immutable pricing snapshots, and enforces owner + `isPublic` + CSRF + `EMAIL_TEST_RECIPIENT` gates before calling Brevo.
 
-## Testing & Verification
-
-```bash
-npm run lint        # ESLint (0 errors, 0 warnings)
-npm run typecheck   # tsc --noEmit (0 errors)
-npm test            # Vitest: 13 files, 87/87 tests
-npm run build       # Next.js 16 Turbopack production build
-npm run test:e2e    # Playwright Chromium: 6/6 tests (desktop + mobile)
-npm audit           # 0 vulnerabilities
-```
+---
 
 ## Documentation Index
 
 - Product & GTM: [PRD.md](file:///Users/shatakshidubey/Documents/TokenPilot/PRD.md) · [GTM.md](file:///Users/shatakshidubey/Documents/TokenPilot/GTM.md) · [UNIT_ECONOMICS.md](file:///Users/shatakshidubey/Documents/TokenPilot/UNIT_ECONOMICS.md) · [METRICS.md](file:///Users/shatakshidubey/Documents/TokenPilot/METRICS.md) · [LANDING_COPY.md](file:///Users/shatakshidubey/Documents/TokenPilot/LANDING_COPY.md) · [CUSTOMER_CONVERSATIONS.md](file:///Users/shatakshidubey/Documents/TokenPilot/CUSTOMER_CONVERSATIONS.md)
-- Technical & Data: [ARCHITECTURE.md](file:///Users/shatakshidubey/Documents/TokenPilot/ARCHITECTURE.md) · [DATABASE_SCHEMA.md](file:///Users/shatakshidubey/Documents/TokenPilot/DATABASE_SCHEMA.md) · [COST_ENGINE.md](file:///Users/shatakshidubey/Documents/TokenPilot/COST_ENGINE.md) · [PRICING_SOURCES.md](file:///Users/shatakshidubey/Documents/TokenPilot/PRICING_SOURCES.md) · [MODEL_TIERS.md](file:///Users/shatakshidubey/Documents/TokenPilot/MODEL_TIERS.md) · [PROMPTS.md](file:///Users/shatakshidubey/Documents/TokenPilot/PROMPTS.md)
-- Quality, Security & Ops: [SECURITY_REVIEW.md](file:///Users/shatakshidubey/Documents/TokenPilot/SECURITY_REVIEW.md) · [TEST_PLAN.md](file:///Users/shatakshidubey/Documents/TokenPilot/TEST_PLAN.md) · [TESTS.md](file:///Users/shatakshidubey/Documents/TokenPilot/TESTS.md) · [QA_REPORT.md](file:///Users/shatakshidubey/Documents/TokenPilot/QA_REPORT.md) · [FREE_TIER_AUDIT.md](file:///Users/shatakshidubey/Documents/TokenPilot/FREE_TIER_AUDIT.md) · [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) · [KNOWN_LIMITATIONS.md](file:///Users/shatakshidubey/Documents/TokenPilot/KNOWN_LIMITATIONS.md) · [BUILD_LOG.md](file:///Users/shatakshidubey/Documents/TokenPilot/BUILD_LOG.md) · [RETRO.md](file:///Users/shatakshidubey/Documents/TokenPilot/RETRO.md) · [CHANGELOG.md](file:///Users/shatakshidubey/Documents/TokenPilot/CHANGELOG.md)
+- Engineering & QA: [ARCHITECTURE.md](file:///Users/shatakshidubey/Documents/TokenPilot/ARCHITECTURE.md) · [DATABASE_SCHEMA.md](file:///Users/shatakshidubey/Documents/TokenPilot/DATABASE_SCHEMA.md) · [COST_ENGINE.md](file:///Users/shatakshidubey/Documents/TokenPilot/COST_ENGINE.md) · [PRICING_SOURCES.md](file:///Users/shatakshidubey/Documents/TokenPilot/PRICING_SOURCES.md) · [MODEL_TIERS.md](file:///Users/shatakshidubey/Documents/TokenPilot/MODEL_TIERS.md) · [PROMPTS.md](file:///Users/shatakshidubey/Documents/TokenPilot/PROMPTS.md) · [BUILD_LOG.md](file:///Users/shatakshidubey/Documents/TokenPilot/BUILD_LOG.md) · [RETRO.md](file:///Users/shatakshidubey/Documents/TokenPilot/RETRO.md) · [TESTS.md](file:///Users/shatakshidubey/Documents/TokenPilot/TESTS.md) · [SECURITY_REVIEW.md](file:///Users/shatakshidubey/Documents/TokenPilot/SECURITY_REVIEW.md) · [DEPLOYMENT.md](file:///Users/shatakshidubey/Documents/TokenPilot/DEPLOYMENT.md) · [KNOWN_LIMITATIONS.md](file:///Users/shatakshidubey/Documents/TokenPilot/KNOWN_LIMITATIONS.md)

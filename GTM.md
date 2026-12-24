@@ -16,12 +16,15 @@ The sharpest initial buyer is a **seed-to-Series B CTO or founding AI engineer**
 
 *"Stop overpaying for AI — without blindly downgrading quality."* Unlike vendor-biased savings widgets that sum overlapping discounts, TokenPilot separates baseline spend, sequential optimization levers, conditional pricing caveats, and an illustrative 20% committed-capacity scenario. Every price links directly to official provider documentation with a verification date.
 
-## Acquisition Channels (Zero-to-Low Budget)
+## Acquisition Channels & First 100 Users in 30 Days ($0 Budget)
 
-1. **Engineering Communities (Hacker News / Reddit `r/LocalLLaMA`, `r/SaaS`):** Launch a Show HN post leading with concrete methodology discoveries (e.g., why naive cache+batch stacking overstates savings, and exact long-context multipliers across 18 current models). Zero gating — full results load without email or login.
-2. **Shareable Report Loops (`/r/[publicId]`):** When an engineer shares a sanitized report URL in Slack, Discord, or X, the dynamic `1200×630` Open Graph card surfaces the verified USD savings calculation, driving qualified peer traffic back to `/analyze`.
-3. **Developer Newsletters & Pricing Changelogs:** Publish monthly diffs whenever `PRICING_REGISTRY_VERSION` updates across the 6 tracked providers, earning recurring organic citations rather than one-off ad clicks.
-4. **Founder / CTO Direct Outreach (Post-Commercial Migration):** Share an illustrative benchmark report for common workload shapes (support bot + nightly classification) to earn 15-minute review calls.
+1. **Engineering Communities (Show HN, `r/LocalLLaMA`, `r/SaaS`, AI Engineer Discord servers, and X `#buildinpublic` / AI Infra threads):** Launch with concrete methodology findings (why naive cache+batch stacking overstates savings, and exact long-context multipliers across 18 models) — targeting 45–55 initial users in Week 1–2 with zero gating.
+2. **Developer Newsletters & Pricing Changelogs:** Pitch curated AI engineering newsletters (*Ben's Bites*, *TLDR AI*, *Latent Space*) with monthly diffs whenever `PRICING_REGISTRY_VERSION` updates — targeting 20–30 users in Week 2–3.
+3. **Shareable Report Loops (`/r/[publicId]`):** Engineers sharing sanitized `/r/[publicId]` URLs and dynamic `1200×630` OG cards in team Slack/Discord channels bring 20–25 peer users organically by Day 30.
+4. **Meterline-Only Channel (Illustrative Assumption):** Meterline's existing cloud/FinOps invoice-review customer base and billing-partner referrals (unavailable to generic calculators) can embed TokenPilot as a pre-commitment sizing audit once hosted commercially.
+
+## Realistic Week-One Success Metrics (Illustrative)
+- **40–60 unique `/analyze` visits**, **20+ completed `/results` sessions**, **5+ shared/exported reports**, and **3+ qualitative engineering feedback replies** (no paid ads).
 
 ## Intended Meterline Conversion Funnel (Commercial Hosting Only)
 

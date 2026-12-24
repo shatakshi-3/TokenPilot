@@ -13,7 +13,7 @@ TokenPilot enforces multi-layer automated verification with strictly `$0` paid t
 6. **Mobile Lighthouse audit (Chrome headless):** Production `next start` build audited on `/`, `/analyze`, and `/results` against PDF targets (`Perf ≥ 85`, `A11y ≥ 90`, `BP ≥ 90`).
 
 ## 2. Out of Scope / Known Untested Environments
-- **Hosted Supabase Free project:** Live PostgREST HTTP RPC, `pgcrypto` extension, and Supavisor pooling remain untested until project credentials are configured.
+- **Hosted Supabase & Live Deployment (`https://token-pilot-blue.vercel.app/`):** Migrations `0001`–`0004`, atomic RPC, public/private sharing, downloads, and Brevo test-inbox email delivery verified live; automated unit/integration tests use controlled mocks for CI repeatability.
 - **Live local Ollama binary:** `ollama` is not installed on this workstation; `POST /api/intake` is tested with mocked `fetch` adapters.
-- **Real external email delivery (Resend):** Intentionally disabled (`ENABLE_TRANSACTIONAL_EMAIL=false`) on Vercel Hobby.
+- **Meterline CTA & Lead Capture:** Intentionally excluded from submission (`false`).
 - **Cross-browser Safari/Firefox matrix:** Playwright runs bundled Chromium (`desktop-1280x800`, `mobile-375x812`).

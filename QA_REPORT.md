@@ -58,9 +58,9 @@ All three routes meet or exceed every target (`Perf ≥ 85`, `A11y ≥ 90`, `BP 
   3. Local `next start` health check (`databaseConfigured: true`), `POST /api/reports` (`201`, `$400.00` baseline, `isPublic: false`, scoped `HttpOnly; SameSite=Lax; Secure` cookie).
   4. Direct `supabase-js` verification of persisted `public.reports` + `public.workloads` rows.
   5. Private access (`404` unauth API/wrong cookie/`/r/[publicId]`, `200` owner API), public sharing (`PATCH` → `200` API, `/r/[publicId]` `200`, `45,776` B PNG OG), revocation (`PATCH { isPublic: false }` → `404` page, `no-store` OG), `DELETE` (`401` without cookie, `200` + `Max-Age=0` with cookie), zero exposure of `rawToken`/`manage_token_hash`/internal UUID/`privateNotes`, verified test-row cleanup (`0` rows left), and `503 database_unavailable` + safe `/r` fallback on blank Supabase env.
-  *(Note: Does not constitute commercial production readiness; live Vercel Hobby deployment still requires verification once deployed.)*
+- **Live Deployment (`https://token-pilot-blue.vercel.app/`):** Deployed on Vercel with cost analysis, optimization recommendations, charts, report downloads, Supabase saving/sharing, and Brevo test-inbox email delivery verified.
 - **Live local Ollama binary:** Not installed locally; mocked `fetch` tests cover validation/timeouts/errors.
-- **Resend email / `leads` table / Meterline promo CTA:** Intentionally disabled on Vercel Hobby.
-- **GitHub Actions CI (`.github/workflows/ci.yml`):** Run `#1` (`51000489917` on `ee11ec2`) passed (`success`); run `#2` (`51065889499` on `9d901d3`) was queued at last check.
+- **`leads` table / Meterline promo CTA:** Intentionally excluded from this submission and disabled (`false`).
+- **GitHub Actions CI (`.github/workflows/ci.yml`):** Latest run `#51370129809` (`44de1ef`) completed with `conclusion: "success"`.
 - **In-memory rate limiting:** Strict memory cap now enforced per warm instance, but not globally distributed across serverless instances.
 - **Minor polish items:** One remaining `color-contrast` item on `/` (`A11y 96`), Chrome DevTools `inspector-issues` notice on `/analyze` and `/results` (`BP 96`), and `eslint@9.39.5` pinned for `eslint-config-next`.

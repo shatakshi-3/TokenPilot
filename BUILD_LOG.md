@@ -25,7 +25,16 @@
 
 ---
 
-## Day 2 — 2026-12-21
+## Day 2 — 2026-12-20
+**Hours worked:** 0
+**Shipped today:** Day off — no code changes or commits were made on 2026-12-20.
+**Learned:** Taking a pause between Phase 3 foundation work and Phase 4–7 implementation kept scope clean, though it compressed subsequent commits into fewer distinct calendar days.
+**Stuck on:** No technical blockers; awaiting continuation into Phase 4.
+**Tomorrow:** Implement Phase 4 (optional local Ollama intake) and Phase 5 (18-model official pricing registry).
+
+---
+
+## Day 3 — 2026-12-21
 **Hours worked:** 2.5
 **Shipped today:** Completed **Phase 4 — Optional Local Ollama Plain-English Extraction** (`2ddb1d4`, pushed to `origin/main` — strictly `$0` external paid LLM budget; disabled on Vercel Hobby via `ENABLE_AI_INTAKE=false`). Completed **Phase 5 — Model Pricing Registry**: checked official pricing documentation for all 6 providers (OpenAI, Anthropic, Google Gemini, Mistral, DeepSeek, Groq hosted open-weight), populated `src/lib/pricing/catalog.ts` (`PRICING_REGISTRY_VERSION = "2026-12-21-v1"`, 18 models × 6 providers with USD rates, cache write/read rates, min tokens, batch discounts, and conservative `stackableWithPromptCaching` gates), created root `PRICING_SOURCES.md` (exact PDF format) and `MODEL_TIERS.md` (with Arena AI / LMArena & provider source links plus honest judgment notes), updated UI references to show real verification date `2026-12-21`, and added `src/tests/unit/pricing-registry.test.ts` (4 new tests including real end-to-end registry math).
 **Learned:** Classic Meta Llama endpoints on Groq shifted to Enterprise/Contact Sales on self-serve plans, so we mapped Groq's published self-serve open-weight models (`qwen3.8-27b`, `gpt-oss-120b`, `gpt-oss-20b`). DeepSeek publishes only 2 active models (`deepseek-v4-pro`, `deepseek-flash`) with Peak vs. Off-Peak rates (2× delta). Only Anthropic explicitly confirms Batch + Prompt Caching stacking (`true`); Groq forbids it (`false`), and OpenAI/Google/Mistral remain conservatively marked `'unverified'` ($0 stacked savings).
@@ -64,7 +73,7 @@
 
 ---
 
-## Day 3 — 2026-12-22
+## Day 4 — 2026-12-22
 **Hours worked:** 2.0
 **Shipped today:** Completed **Phase 8 — Database Persistence & Report Management** (`main`, unpushed pending review):
 - Installed `@supabase/supabase-js` (`0 vulnerabilities`).
@@ -105,3 +114,21 @@
 
 ### Live Hosted Supabase Integration Verification (`2026-12-22`)
 - **Verified (`12/12` checks passed, distinct from local mocked tests; zero commits/pushes, no code/migration/env changes):** After migrations `0001`–`0004` ran on the user's hosted Supabase Free project and `.env.local` was configured (Hobby flags `false`), verified `.env.local` safely, `npm test` (`87/87`), `typecheck` (`0`), `lint` (`0`), `next build` (`12/12`), local `next start` health check, atomic RPC `POST /api/reports` (`201`, `$400.00`, `isPublic: false`, scoped `HttpOnly; SameSite=Lax; Secure` cookie), direct Supabase row persistence (`reports` + `workloads`), public sharing (`200` API & `/r/[publicId]` + `45,776` B PNG OG), private `404` enforcement & immediate `PATCH` revocation (`404` + `no-store` OG), `DELETE` cookie auth (`401` without / `200` + `Max-Age=0` with), zero private/token/ID exposure, verified test-row cleanup (`0` rows remaining), and `503 database_unavailable` offline fallback. Vercel Hobby live deployment verification and `CUSTOMER_CONVERSATIONS.md` (`0/3` interviews) remain pending.
+
+---
+
+## Day 5 — 2026-12-23
+**Hours worked:** Not tracked in a timesheet (session-based implementation and audit on 2026-12-23; no fabricated hour count)
+**Shipped today:** Verified live Vercel Hobby deployment (`https://token-pilot-blue.vercel.app/`), implemented gated Brevo transactional email (`POST /api/reports/[publicId]/email`, `src/lib/email/brevo.ts`, `src/lib/email/handler.ts`, `src/lib/validation/email.ts`, `SaveReportPanel` Email Link form, 11 mocked unit tests in `src/tests/unit/brevo-email.test.ts`), committed and pushed `44de1ef` to `origin/main`, added 5 genuine application screenshots in `docs/screenshots/`, and completed the 19-part assignment readiness audit.
+**Learned:** Brevo allows zero-budget transactional email testing with `EMAIL_TEST_RECIPIENT` isolation without requiring a paid custom domain on Resend; `NEXT_PUBLIC_SITE_URL` must match the exact deployed origin at build time so CSRF and OG canonical URLs resolve to `https://token-pilot-blue.vercel.app`.
+**Stuck on:** Local `npm run build` inside the agent sandbox hits `connect EPERM 127.0.0.1:49731` (Turbopack PostCSS worker IPC limitation, works outside sandbox / in CI); live Brevo inbox delivery, demo video link, and 3 real customer interviews remain pending user execution.
+**Tomorrow:** Conduct 3 real customer interviews (`CUSTOMER_CONVERSATIONS.md`), record the demo video, and verify live Brevo test-inbox delivery locally or on eligible hosting.
+
+---
+
+## Day 6 — 2026-12-24
+**Hours worked:** Not tracked in a timesheet (final submission audit and documentation polish on 2026-12-24)
+**Shipped today:** Verified live deployment (`https://token-pilot-blue.vercel.app/` returning HTTP `200` on `/`, `/analyze`, `/results`, `/api/health`), confirmed GitHub About Website URL and CI run `#51370129809` (`44de1ef`, `success`), updated `README.md` with Live Demo link, 5 genuine screenshots, and submission scope notes, and updated `DEPLOYMENT.md`, `KNOWN_LIMITATIONS.md`, `QA_REPORT.md`, `TEST_PLAN.md`, and `ARCHITECTURE.md` to match the live deployed application.
+**Learned:** Keeping documentation synchronized with actual deployed features and verified CI runs prevents stale prototype caveats from obscuring working functionality.
+**Stuck on:** Two user-owned deliverables remain outside code: conducting 3 real customer interviews (`CUSTOMER_CONVERSATIONS.md`) and recording the demo video.
+**Tomorrow:** Record demo video and complete the 3 real customer interviews for final submission.

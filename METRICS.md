@@ -11,15 +11,21 @@
 
 *Why not DAU?* A cost optimizer is a **periodic, high-intent workflow** (engineers audit spend monthly, quarterly, or before a launch — not daily). Daily Active Users would reward superficial tweaking over genuine economic insight.
 
-## Supporting Funnel Metrics
+## Supporting Input Metrics (Top 3)
 
 | Stage | Metric | Target Range (Illustrative) |
 | :--- | :--- | :--- |
-| **Input completion** | `%` of `/analyze` visitors who add ≥1 valid workload line and visit `/results` | ≥ 45% |
-| **Verification quality** | `%` of completed analyses with `hasUnverifiedModels = false` and `maxInputTokensPerRequest` supplied | ≥ 60% |
-| **Value delivery** | Median estimated monthly USD savings across completed analyses (honest — includes `\$0` lines) | Track distribution |
-| **Viral / sharing loop** | `%` of results sessions triggering Export (MD/JSON/Print/Copy) or public `/r/[publicId]` share | ≥ 15% |
-| **Conversion (Commercial Host Only)** | High-savings opt-in rate to Meterline inquiry (`ENABLE_LEAD_CAPTURE=true`) | 5–10% |
+| **1. Input completion** | `%` of `/analyze` visitors who add ≥1 valid workload line and reach `/results` | ≥ 45% |
+| **2. Verification quality** | `%` of completed analyses with `hasUnverifiedModels = false` and `maxInputTokensPerRequest` supplied | ≥ 60% |
+| **3. Sharing / export rate** | `%` of `/results` sessions triggering Export (MD/JSON/Print/Copy) or public `/r/[publicId]` share | ≥ 15% |
+
+## What to Instrument First & Pivot Triggers
+
+- **Instrument first (post-Hobby commercial migration):** Server-side event counters (no PII) on `POST /api/reports` creation, `/results` completion with `savingsTier` (`low` / `standard` / `high`), and `Export` / `Share` clicks.
+- **What results would make the team change direction:**
+  1. `< 20%` `/analyze → /results` completion (indicates form friction is too high — add quick-start templates or CSV import).
+  2. `< 5%` export/share rate across 200+ analyses (indicates teams do not trust the numbers enough to share internally — prioritize live invoice/log parsing).
+  3. `< 2%` high-savings lead opt-in after 300+ qualified analyses (indicates TokenPilot works as a standalone calculator but not as a Meterline funnel).
 
 ## Guardrail Metrics (Do Not Game the North Star)
 

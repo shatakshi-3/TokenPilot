@@ -27,11 +27,14 @@ Assuming commercial hosting is active and organic traffic arrives from HN, newsl
 - **SQL / qualified-call rate:** ~25% → **5 calls/month** (**~\$14/qualified call** infra-only).
 - **Closed-won rate (illustrative):** ~20% → **1 customer/month** (**~\$70 infra CAC**).
 
-## 3. Illustrative Customer Value vs. Tool Cost
+## 3. Illustrative Contract Size, LTV, Margin & Path to $1M ARR (18 Months)
 
-Consider a single converted startup spending **\$10,000/month** on LLM APIs after optimization:
-- If Meterline's hypothetical committed-capacity agreement earns an illustrative **3–5% net take-rate/margin** (placeholder assumption — actual commercial economics unverified), monthly gross profit is **\$300–\$500/customer/month**.
-- Over a hypothetical 12-month retention window, illustrative gross profit is **\$3,600–\$6,000** — comfortably covering **\$45–\$95/month** of TokenPilot hosting even at just **1–2 conversions per year**.
+All commercial figures below are **illustrative assumptions** (Meterline is fictional for this assignment):
+- **Assumed contract size & gross margin:** Average committed-capacity contract on **\$15,000/month** AI spend at an illustrative **10% net take-rate/fee = \$1,500/month ACV (\$18,000 ARR)** and **80% gross margin** (**\$1,200/month** gross profit).
+- **LTV (24-month assumed retention):** `\$1,200 × 24 = \$28,800` LTV.
+- **CAC by channel (illustrative):** Organic Show HN/newsletters/share-loops (`\$70` infra-only; ~`\$500`–`\$1,200` blended with founder sales time) vs. outbound/partner referrals (`\$1,500`–`\$2,500` CAC), keeping LTV:CAC > 10:1.
+- **Conversion funnel:** `1,000` analyses/mo → `25%` (`250`) high-savings → `8%` (`20`) leads → `25%` (`5`) qualified calls (`report-to-call = 2%` of high-savings, `25%` of leads) → `20%` (`1`) closed customer/mo (`call-to-close = 20%`).
+- **Conditions for \$1M ARR within 18 months:** At **\$18,000 ARR/customer**, \$1M ARR requires **56 active customers** (~**3.1 net new customers/month**). That requires scaling from `1,000` to **~3,100 monthly analyses** (or raising high-savings lead opt-in from `8%` to `12%` and call-to-close from `20%` to `30%`) with <2% monthly logo churn.
 
 ## 4. Key Risks to Unit Economics
 - **Low-intent traffic skew:** Hobbyist workloads (`< \$50/mo`) consume hosting without converting; mitigated by zero paid LLM spend on the core engine and lazy-loading heavy chart JS.

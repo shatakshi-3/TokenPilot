@@ -63,7 +63,7 @@ All variables are validated once server-side via Zod in [env.ts](file:///Users/s
 | `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` | Optional (Email) | Unset / `TokenPilot` | **Server-only** | Verified sender address and display name; client requests cannot override the sender. |
 | `EMAIL_TEST_RECIPIENT` | Optional (Test mode) | Unset | **Server-only** | When set, restricts email sending strictly to this test inbox and labels emails `[TokenPilot Test]`. |
 
-> **Email Verification Status:** Automated unit tests mock Brevo `POST https://api.brevo.com/v3/smtp/email` responses. Live Brevo API acceptance (`201`) and actual inbox delivery remain unverified until `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `EMAIL_TEST_RECIPIENT`, and `ENABLE_TRANSACTIONAL_EMAIL=true` are configured and tested against a real inbox.
+> **Email Verification Status:** Automated unit tests mock Brevo `POST https://api.brevo.com/v3/smtp/email` responses. Live production email sending and test-inbox delivery have been verified by the project owner via `https://token-pilot-blue.vercel.app/`.
 
 ---
 
@@ -72,7 +72,7 @@ All variables are validated once server-side via Zod in [env.ts](file:///Users/s
 > **Verification Status (`2026-12-22`):**
 > - **Local PostgreSQL (`35/35`):** Migrations `0001`–`0004`, atomic RPC rollback, immutability trigger, and role grants verified locally on **PostgreSQL 19.0 (PGlite 0.6.4 WASM)**.
 > - **Hosted Supabase Free (`12/12` live integration checks passed `2026-12-22`):** Migrations `0001`–`0004` executed in the user's Supabase project; live local `next start` verified `POST /api/reports` (`201`, `$400.00`, `is_public: false`, `HttpOnly` cookie), direct DB rows (`reports` + `workloads`), public sharing (`/r/[publicId]` + `45,776` B PNG OG), private `404` & post-revocation `no-store`, `PATCH`/`DELETE` cookie auth (`401` without / `200` with), zero private/token/ID exposure, `503` offline fallback, and verified test-row cleanup (`0` rows left).
-> - **Remaining Gate:** Live Vercel Hobby deployment (`*.vercel.app`) verification is still pending (not yet deployed to Vercel; this prototype is not a commercial production deployment).
+> - **Live Production Deployment (`https://token-pilot-blue.vercel.app/`):** Deployed on Vercel with Supabase Free persistence, public/private `/r/[publicId]` sharing, OG PNG generation, report downloads, and Brevo transactional email delivery verified; Meterline promotional CTAs and lead capture remain intentionally disabled (`false`).
 
 1. Create a free Supabase project at [supabase.com](https://supabase.com/) (no credit card).
 2. In **SQL Editor**, apply migrations in **exact order**:
@@ -155,6 +155,6 @@ Verified locally via `next start` against the hosted Supabase Free project (test
 Do **not** perform these steps on Vercel Hobby:
 1. Migrate to commercially eligible hosting (e.g., Vercel Pro / Fly.io / AWS) + verified domain.
 2. Upgrade Supabase to Pro (automated backups, no 7-day pause, PITR) and apply `0002_leads_disabled.sql`.
-3. Add distributed Redis rate limiting and verify Resend SPF/DKIM/DMARC records.
+3. Add distributed Redis rate limiting and verify Brevo SPF/DKIM/DMARC records on your commercial sending domain.
 4. Publish finalized legal Terms, Privacy Policy, and company contact details.
 5. Flip `NEXT_PUBLIC_APP_MODE=production`, `ENABLE_METERLINE_CTA=true`, `ENABLE_LEAD_CAPTURE=true`, `ENABLE_TRANSACTIONAL_EMAIL=true`.

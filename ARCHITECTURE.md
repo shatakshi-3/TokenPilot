@@ -13,7 +13,7 @@
 1. **Deterministic Core:** All cost math, lever evaluations, model eligibility checks, and recommendations execute in a pure, side-effect-free TypeScript module (`src/lib/cost-engine/`). Zero AI is ever used in calculations.
 2. **Decoupled Pricing Registry:** Model metadata, published prices, cache write/read rates, batch discounts, and official source URLs live in `src/lib/pricing/`, completely separate from calculation code.
 3. **Zero Paid Dependencies:** External paid LLM API budget is strictly **$0**. Local Ollama is an optional development-only extraction helper. Production works 100% with manual input and zero AI dependency.
-4. **Graceful Degradation:** Every optional external integration (Supabase DB, local Ollama, future Resend email) fails safely without blocking core analysis, dashboard rendering, download, print, or copy.
+4. **Graceful Degradation:** Every optional external integration (Supabase DB, local Ollama, Brevo transactional email) fails safely without blocking core analysis, dashboard rendering, download, print, or copy.
 5. **Implementation vs. Deployment Separation:** Assignment-required Meterline conversion, lead capture, `leads` table schema, and transactional email adapter are designed and implemented behind environment-controlled feature flags — kept **disabled (`false`)** on the personal, non-commercial Vercel Hobby deployment.
 6. **Privacy by Default:** Public shareable reports (`/r/[publicId]`) strip private notes, email, company name, and management tokens. Report ownership revocation uses a high-entropy token hashed with SHA-256 in PostgreSQL and stored client-side in a `Secure; HttpOnly; SameSite=Lax` cookie — never in URLs, public responses, logs, or `localStorage`.
 
@@ -49,7 +49,7 @@ flowchart TB
 
     subgraph ExternalFree["External Free-Tier Services (No Card)"]
         Supabase[("Supabase Free (PostgreSQL + RLS)<br/>reports, workloads, pricing_snapshots<br/>leads (Migration Only / Off on Hobby)")]
-        Resend["Resend Free Adapter<br/>(Disabled on Hobby)"]
+        Brevo["Brevo v3 SMTP API<br/>(Feature-flagged)"]
     end
 
     Landing --> Analyzer
@@ -73,7 +73,7 @@ flowchart TB
     Dashboard -.->|"ENABLE_METERLINE_CTA=false on Hobby"| DisabledCTA["Illustrative 20% Scenario Only<br/>(No Promo CTA / No PII on Hobby)"]
     Dashboard -.->|"ENABLE_LEAD_CAPTURE=true (Commercial Host)"| LeadsAPI
     LeadsAPI -.->|"Blocked on Hobby"| Supabase
-    LeadsAPI -.->|"ENABLE_TRANSACTIONAL_EMAIL=true"| Resend
+    ReportsAPI -.->|"ENABLE_TRANSACTIONAL_EMAIL=true"| Brevo
     Config --> IntakeAPI
     Config --> ReportsAPI
     Config --> LeadsAPI
@@ -154,7 +154,8 @@ TokenPilot/
 │   │   │   └── leads-repo.ts       # Gated insert (refuses writes when flag=false)
 │   │   ├── email/
 │   │   │   ├── adapter.ts          # Transactional email interface
-│   │   │   └── resend.ts           # Resend Free adapter (inactive on Hobby)
+│   │   │   ├── brevo.ts            # Brevo v3 SMTP API client (server-only)
+│   │   │   └── handler.ts          # Owner-auth + public-only email handler
 │   │   ├── security/
 │   │   │   ├── manage-token.ts     # 32-byte CSPRNG, SHA-256 hash, timingSafeEqual, cookies
 │   │   │   ├── rate-limit.ts       # Best-effort sliding-window IP limiter
@@ -327,5 +328,5 @@ If real traffic ever approached 10,000 reports/day, the following changes would 
 2. **Database:** Upgrade Supabase to Pro (no 7-day pause, automated daily backups, PITR, Supavisor connection pooling, read replica if needed). At ~5 KB/report (1 report + ~4 workload rows), 300k reports/mo ≈ **1.5 GB/month** — well beyond Free tier's 500 MB cap, requiring retention/archival policies and indexed partition keys (`created_at`).
 3. **Distributed Rate Limiting:** Replace in-memory limiter with Redis (e.g., Upstash / managed Redis) for global IP quotas and abuse protection.
 4. **OG Image Caching:** Set immutable CDN cache headers (`Cache-Control: public, max-age=31536000, immutable` keyed by `publicId` + `updated_at` hash) so viral tweets/HN traffic serves PNGs from edge cache without regenerating per hit.
-5. **Email Delivery (if enabled):** Move from Resend Free (`100/day`) to a paid transactional tier on a verified domain with async queue (e.g., Inngest/SQS), retry/backoff, and bounce/complaint webhooks.
+5. **Email Delivery:** Move from Brevo free tier to a higher-volume plan on a verified domain with async queue (e.g., Inngest/SQS), retry/backoff, and bounce/complaint webhooks.
 6. **Observability & Pricing Ops:** Add structured error tracking (e.g., Sentry), latency metrics, and automated scheduled diff checks alerting engineers when official provider pricing pages change.
