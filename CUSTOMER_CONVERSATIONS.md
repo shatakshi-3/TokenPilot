@@ -5,9 +5,9 @@
 
 ---
 
-## Customer Conversation 1 — Rayna Tours (Product Management)
+## Customer Conversation 1 — Travel & Tourism Company A (Anonymized, Product Management)
 
-- **Company:** Rayna Tours
+- **Company:** Travel & Tourism Company A (Anonymized)
 - **Department:** Product Management
 - **Participant role:** Product Management professional
 - **Interview duration:** 10–15 minutes
