@@ -1,10 +1,18 @@
 # TokenPilot — AI/LLM Cost Optimization Platform
 
-**[Live Demo](https://token-pilot-blue.vercel.app/)** · **[GitHub Repository](https://github.com/shatakshi-3/TokenPilot)** · **Demo Video:** *Pending (not yet recorded; placeholder only)*
+**[Live Demo](https://token-pilot-blue.vercel.app/)** · **[GitHub Repository](https://github.com/shatakshi-3/TokenPilot)** · **[Watch TokenPilot Demo](https://drive.google.com/file/d/1eqvetSQu4xbSgeShphKZC9rRhuL9DA2W/view?usp=sharing)**
 
 TokenPilot is a deterministic AI/LLM cost optimization platform built for developers, startup founders, CTOs, and AI product teams. It analyzes workload token volumes and latency/quality constraints across 18 models (6 providers × 3 tiers), computes baseline and sequential non-double-counted savings in USD, and produces interactive dashboards, downloadable reports, shareable public links, and transactional report-link emails.
 
 > **Submission Scope Note:** Meterline promotional CTAs and lead-generation capture are intentionally excluded from this project submission and remain disabled (`ENABLE_METERLINE_CTA=false`, `ENABLE_LEAD_CAPTURE=false`).
+
+---
+
+## Demo Video
+
+[Watch TokenPilot Demo](https://drive.google.com/file/d/1eqvetSQu4xbSgeShphKZC9rRhuL9DA2W/view?usp=sharing)
+
+**Live Application:** https://token-pilot-blue.vercel.app/
 
 ---
 

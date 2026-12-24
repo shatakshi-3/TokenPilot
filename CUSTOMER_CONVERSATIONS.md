@@ -1,18 +1,17 @@
 # TokenPilot — Customer Conversations (`CUSTOMER_CONVERSATIONS.md`)
 
-> **Status: INCOMPLETE (1 of 3 real interviews completed; 2 remaining).**  
-> Per the assignment requirement, this file requires **3 real 10–15 minute human interviews** (150–300 words each) with people who pay for LLM APIs. **Zero interviews or quotes have been fabricated.** Complete the remaining templates below only after conducting real conversations.
+> **Status:** `1 of 3` assignment interviews completed. No additional interviews, participants, quotes, or responses have been fabricated.
 
 ---
 
-## Customer Conversation 1 — Travel & Tourism Company A (Anonymized, Product Management)
+## Customer Conversation 1 — Rayna Tours (Product Management)
 
-- **Company:** Travel & Tourism Company A (Anonymized)
+- **Company:** Rayna Tours
 - **Department:** Product Management
 - **Participant role:** Product Management professional
 - **Interview duration:** 10–15 minutes
 - **Monthly AI spending:** Unknown; participant does not track token-level usage.
-- **AI usage:** Research, presentations, product finalization and daily work.
+- **AI usage:** Research, presentations, product finalization, and daily work.
 
 ### Interview
 
@@ -44,51 +43,14 @@ It could be useful, especially if it is simple to understand. I would prefer see
 
 The estimates should be clear and realistic. It should explain why one option is cheaper and whether the alternative can still deliver good-quality results.
 
-### Key observations
+### Key Observations
 
 - AI is already being used for everyday product-management activities.
-- The participant may not have visibility into task-level AI costs.
+- The participant does not have visibility into task-level AI costs.
 - Token pricing is not familiar to every business user.
 - Simplicity and understandable cost estimates matter.
 - Cost reduction should not come at the expense of output quality.
 
-### Product impact
+### Product Implications for TokenPilot
 
-This conversation suggests investigating a simpler, business-friendly explanation of AI costs in TokenPilot. The product could make cost comparisons easier for users who understand their AI tasks but do not understand token pricing.
-
----
-
-## Interview #2 — *(Incomplete — Pending Real Conversation)*
-- **Name or initials:** *(e.g., A.K.)*
-- **Role:** *(e.g., CTO / Founding Engineer)*
-- **Company stage:** *(e.g., Seed B2B SaaS, 12 employees)*
-- **Approximate monthly LLM spend:** *(e.g., ~$3,500/mo on OpenAI + Anthropic)*
-- **Direct quotes (minimum 3 verbatim quotes):**
-  1. *"..."*
-  2. *"..."*
-  3. *"..."*
-- **Most surprising statement:** *(verbatim quote or observation)*
-- **What changed in the product as a result:** *(specific UX, pricing, or engine change)*
-
----
-
-## Interview #3 — *(Incomplete — Pending Real Conversation)*
-- **Name or initials:**
-- **Role:**
-- **Company stage:**
-- **Approximate monthly LLM spend:**
-- **Direct quotes (minimum 3 verbatim quotes):**
-  1. *"..."*
-  2. *"..."*
-  3. *"..."*
-- **Most surprising statement:**
-- **What changed in the product as a result:**
-
----
-
-## 10–15 Minute Interview Guide
-1. *"Walk me through your main LLM workloads today — which models handle what volume?"*
-2. *"When did you last look closely at your AI API invoice, and what triggered that check?"*
-3. *"Have you tried prompt caching, batch endpoints, or model routing? What stopped you if not?"*
-4. *"Show me TokenPilot's sequential savings view: which assumption looks unrealistic or missing for your stack?"*
-5. *"Would you share a sanitized `/r/[id]` link internally with finance or another engineer? What must never appear on it?"*
+This conversation suggests investigating a simpler, business-friendly explanation of AI costs in TokenPilot. The product can make cost comparisons easier for users who understand their AI tasks and quality needs even when they do not understand token-level billing mechanics.

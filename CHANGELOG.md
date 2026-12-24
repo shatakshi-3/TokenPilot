@@ -2,8 +2,12 @@
 
 All notable milestone changes in chronological order (matching real Git history on `main`).
 
-## [Phase 12] — 2026-12-22 (Pending Review / Unpushed)
-- Finalized `DEPLOYMENT.md`, `README.md`, `ARCHITECTURE.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md` (honest template), `RETRO.md`, and `CHANGELOG.md`.
+## [Submission Finalization] — 2026-12-23 to 2026-12-24 (`44de1ef`, `0f31593`, `9795c06`, `0b86eb0`)
+- Implemented gated Brevo transactional email (`POST /api/reports/[publicId]/email`, `src/lib/email/brevo.ts`, `src/lib/email/handler.ts`, `SaveReportPanel` Email Link UI, `11` mocked unit tests) with owner cookie auth, CSRF, rate limiting, `isPublic` gate, and `EMAIL_TEST_RECIPIENT` test mode.
+- Verified live Vercel deployment (`https://token-pilot-blue.vercel.app/`), added 5 genuine screenshots (`docs/screenshots/`), added the Demo Video link in `README.md`, recorded 1 completed customer interview in `CUSTOMER_CONVERSATIONS.md` (`1 of 3`), and finalized `LANDING_COPY.md`.
+
+## [Phase 12] — 2026-12-22 (`9d901d3`, `512110b`)
+- Finalized `DEPLOYMENT.md`, `README.md`, `ARCHITECTURE.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `METRICS.md`, `LANDING_COPY.md`, `CUSTOMER_CONVERSATIONS.md`, `RETRO.md`, `CHANGELOG.md`, and recorded `12/12` live hosted Supabase integration checks.
 
 ## [Phase 11] — 2026-12-22 (`33a38af`, `94a57e4`, `ee11ec2`)
 - Enforced `Content-Security-Policy` (no `'unsafe-eval'` in prod) & prod-only HSTS (`SEC-01`).
